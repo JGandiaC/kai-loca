@@ -68,7 +68,7 @@ func (u *ui) mouse(k string) {
 func (u *ui) step(d int) {
 	rows := u.visible()
 	u.sync(rows)
-	u.move(rows, d)
+	u.vertical(rows, d)
 }
 
 func (u *ui) click() {

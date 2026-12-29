@@ -16,8 +16,17 @@ func TestFrameFitsAndKeepsSelectionVisible(t *testing.T) {
 	for p := 3000; p < 3040; p++ {
 		rows = append(rows, row{port: p, kind: "node", app: "shop/web", pid: p, bind: "127.0.0.1", cmd: "node server.js"})
 	}
+	defer useTheme(false)
+	for mode := 0; mode < 2*viewCount; mode++ {
+		useTheme(mode >= viewCount)
+		checkFrames(t, rows, mode%viewCount)
+	}
+}
+
+func checkFrames(t *testing.T, rows []row, view int) {
+	t.Helper()
 	for _, size := range [][2]int{{20, 8}, {40, 12}, {80, 24}, {100, 30}, {160, 50}} {
-		u := &ui{rows: rows, w: size[0], h: size[1], tone: muted}
+		u := &ui{rows: rows, view: view, w: size[0], h: size[1], tone: muted}
 		for i := range rows {
 			u.idx, u.sel = i, u.visible()[i].key()
 			lines := u.frame()
