@@ -51,7 +51,7 @@ escribir("t")
 espera("modo fantasía", texto("CRIATURA"))
 # Un clic en la pestaña del mapa: columna 14, línea 2.
 escribir("\x1b[<0;14;2M\x1b[<0;14;2m")
-espera("clic en el mapa", texto("Este reino"))
+espera("clic en el mapa", texto("REINO"))
 escribir("q")
 estado = espera("salida", lambda: (r,) if (r := terminado()) is not None else None)
 sys.exit(estado[0])
