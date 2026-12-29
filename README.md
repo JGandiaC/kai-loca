@@ -15,6 +15,8 @@ ln -s "$PWD/loca" /usr/local/bin/loca
 
 `loca` abre el panel. `loca --list` imprime la tabla y sale.
 
+Los servicios salen en tres grupos: contenedores, procesos y apps del sistema. La columna `ALCANCE` indica si el puerto solo es accesible desde este equipo (`local`) o también desde otros (`red`).
+
 | Tecla | Acción |
 |-------|--------|
 | flechas, `j` `k` | mover |
