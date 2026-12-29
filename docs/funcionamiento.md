@@ -1,0 +1,90 @@
+# Cómo funciona loca
+
+loca no instala servicios ni guarda datos. Pregunta a las herramientas que ya trae macOS, cruza las respuestas y dibuja el resultado.
+
+## De un puerto a un nombre
+
+```mermaid
+flowchart LR
+    N["netstat<br>puertos y PID"] --> M{"¿Lo publica<br>Docker?"}
+    D["docker ps<br>contenedores"] --> M
+    M -- sí --> C["Contenedor"]
+    M -- no --> P["ps<br>comando y consumo"]
+    P --> T{"¿Es un túnel?"}
+    T -- sí --> U["Túnel y destino"]
+    T -- no --> L["lsof<br>carpeta del proceso"]
+    L --> R["Nombre del proyecto"]
+```
+
+1. `netstat` lista los puertos TCP en escucha con su PID, también los de otros usuarios.
+2. `docker ps` dice qué contenedor publica cada puerto. En esos puertos, loca muestra el contenedor y oculta el proceso interno de Docker.
+3. `ps` aporta comando, CPU, memoria y hora de inicio.
+4. Si el comando es un túnel conocido, loca lee en él el destino.
+5. `lsof` da la carpeta de cada proceso. El nombre sale de su repositorio git, por ejemplo `tienda/web`, o de la propia carpeta si no hay repositorio.
+
+Para `g`, loca sube de proceso padre en proceso padre hasta encontrar una app. Así, un `node` lanzado desde el editor abre el editor. No puede elegir la pestaña concreta.
+
+### Qué túneles reconoce
+
+| Herramienta | Destino |
+|-------------|---------|
+| `ssh -L`, `ssh -D` | sí, leído del comando |
+| `kubectl port-forward`, `oc port-forward` | sí |
+| `socat TCP-LISTEN` | sí |
+| `ssh` con `LocalForward` en su configuración | «destino no visible» |
+| AWS SSM, Cloud SQL Proxy | «destino no visible» |
+
+Los puertos que reenvía Visual Studio Code aparecen como parte de la app, no como túnel.
+
+## Qué ocurre al parar algo
+
+```mermaid
+sequenceDiagram
+    actor Tú
+    participant loca
+    participant S as Proceso o Docker
+    Tú->>loca: x
+    loca-->>Tú: ¿Parar? Libera puerto 8025
+    Tú->>loca: s
+    alt Contenedor
+        loca->>S: docker stop
+    else Proceso
+        loca->>loca: ¿El PID sigue siendo el mismo proceso?
+        loca->>S: SIGTERM
+        loca->>S: ¿Ha terminado? (hasta 3 s)
+    end
+    loca-->>Tú: Parado, o el motivo del fallo
+```
+
+- La pregunta queda ligada al servicio que elegiste, aunque la lista cambie mientras respondes.
+- Antes de enviar la señal, loca compara la hora de inicio del proceso. Si macOS ha reutilizado el PID, no hace nada.
+- Los clics del medio segundo posterior a la pregunta se ignoran.
+- Si el proceso sigue vivo a los 3 segundos, loca lo dice y sugiere `K`. Nunca fuerza por su cuenta.
+- Los nombres se limpian de caracteres de control antes de mostrarlos.
+
+## Cuánto gasta
+
+El coste está en preguntar, no en dibujar:
+
+- Los puertos se consultan cada 3 segundos. Docker, solo si cambian los puertos o una de cada cinco veces.
+- La carpeta y la app de un proceso se buscan una vez, cuando aparece.
+- La pantalla solo se escribe si algo ha cambiado.
+- En modo ahorro no hay consultas automáticas. Al pulsar una tecla se actualizan los datos si tienen más de 5 segundos, y el pie muestra la hora de la última lectura.
+
+## Los efectos
+
+Cada efecto responde a algo que ha pasado y termina solo. Sin cambios, no hay movimiento.
+
+| Efecto | Cuándo | Duración |
+|--------|--------|----------|
+| Encendido | llegan los primeros datos | 350 ms |
+| Persistencia | una fila pierde la selección | 220 ms |
+| Luz del recorrido | eliges otro servicio | 450 ms |
+| Servicio nuevo | aparece un puerto | 1,5 s |
+| Indicador giratorio | hay una acción en curso | lo que dure la acción |
+
+Si la terminal no declara color de 24 bits, los apagados usan grises. `a` los quita todos.
+
+## Cómo se hacen las imágenes
+
+Las capturas son loca de verdad, no un montaje. [`docs/demo/capturar.py`](demo/capturar.py) la ejecuta en una terminal virtual y graba cada pantalla. Delante de `netstat`, `ps`, `lsof` y `docker` pone [un sistema ficticio](demo/bin/sistema), de modo que no aparece ningún dato real. El puntero y el brillo de tubo de la portada se añaden al grabar.

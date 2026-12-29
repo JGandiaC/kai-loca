@@ -1,55 +1,100 @@
 # loca
 
-Panel de terminal para macOS que muestra qué aplicación o contenedor Docker ocupa cada puerto TCP local, y permite actuar sobre él.
+Qué app o contenedor ocupa cada puerto de tu Mac, a dónde lleva y cómo pararlo. En una terminal, con teclado o ratón.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/panel.png">
+  <img src="docs/img/panel.gif" alt="El panel de loca se enciende, la selección recorre contenedores y túneles, y un servicio nuevo aparece iluminado en la lista">
+</picture>
+
+<sub>loca funcionando sobre un sistema de ejemplo. El brillo de tubo es de la grabación.</sub>
 
 ## Instalar
 
-Requiere Go 1.21 o posterior.
+Solo macOS. Requiere Go 1.21 o posterior.
 
 ```sh
+git clone https://github.com/JGandiaC/kai-loca.git
+cd kai-loca
 go build -ldflags='-s -w' -o loca .
 ln -s "$PWD/loca" /usr/local/bin/loca
 ```
 
-## Uso
+Es un solo binario sin dependencias. Al cerrarlo no deja nada en marcha.
 
-| Comando | Resultado |
-|---------|-----------|
-| `loca` | abre el panel |
-| `loca --list` | imprime la tabla y sale |
-| `loca --awake` | abre el panel sin dejar dormir al Mac |
-| `loca --no-anim` | abre el panel sin efectos |
-| `loca --eco` | abre el panel en modo ahorro de batería |
+## Saber quién ocupa un puerto
 
-Las tres últimas opciones se pueden combinar y también se cambian con una tecla dentro del panel. No se recuerdan entre sesiones.
+La lista separa lo tuyo de lo que trae macOS: contenedores, túneles, procesos, y apps y sistema. Un `node` aparece con el nombre de su proyecto y un contenedor con el suyo, no como «Docker».
 
-Los servicios salen en cuatro grupos: contenedores, túneles, procesos y apps del sistema. `DESTINO` indica a dónde reenvía el puerto, si lo hace: el puerto interno de un contenedor o el destino de un túnel `ssh`, `kubectl port-forward` o `socat`. Si el túnel no lo declara en su comando, aparece como `remoto`. La columna `ALCANCE` indica si el puerto solo es accesible desde este equipo (`local`) o también desde otros (`red`).
+`ALCANCE` dice si el puerto solo escucha en este equipo (`local`) o también para otros (`red`, en ámbar).
 
-Con 100 columnas o más, un panel lateral muestra el servicio elegido: recorrido del puerto, consumo, carpeta y comando. En ventanas más estrechas se abre con `i`.
+## Ver a dónde lleva
 
-Con el ratón, un clic elige una fila, la rueda mueve la selección y las teclas del pie, los modos y los enlaces del panel funcionan como botones. Para seleccionar texto, pulsa `m`.
+Al elegir un servicio, el panel dibuja el recorrido de una conexión. Un cable grueso es un reenvío; uno fino, un proceso que responde directamente.
+
+| Contenedor | Túnel | Proceso |
+|:--|:--|:--|
+| <img src="docs/img/recorrido-docker.png" alt="127.0.0.1:5432, solo este Mac, reenvío de Docker, hasta tienda-db:5432"> | <img src="docs/img/recorrido-tunel.png" alt="127.0.0.1:15432, solo este Mac, reenvío por ssh vía bastion, hasta db.interna:5432"> | <img src="docs/img/recorrido-directo.png" alt="Puerto 5173 abierto a la red, directo, sin reenvío, hasta node con pid 3100"> |
+
+Reconoce Docker, `ssh -L` y `-D`, `kubectl port-forward` y `socat`. Si un túnel no declara el destino en su comando, loca lo dice en vez de suponerlo.
+
+## Parar, reiniciar y abrir
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/parar.png">
+  <img src="docs/img/parar.gif" alt="Con el ratón se elige el contenedor tienda-correo, se pulsa parar, se confirma y desaparece de la lista">
+</picture>
+
+Parar, forzar y reiniciar preguntan antes y nombran los puertos que se liberan. Un doble clic no confirma.
 
 | Tecla | Acción |
 |-------|--------|
-| flechas, `j` `k` | mover |
-| `/` | filtrar (`Esc` limpia) |
 | `x` | parar: SIGTERM o `docker stop` |
 | `K` | forzar: SIGKILL o `docker kill` |
-| `r` | reiniciar contenedor |
-| `l` | logs del contenedor |
+| `r` | reiniciar el contenedor |
+| `l` | ver los logs del contenedor |
 | `o` | abrir en el navegador |
-| `g` | traer al frente la app del servicio: la propia, o la terminal o el editor desde el que se lanzó |
-| `i` | información |
-| `c` | en vela: ejecuta `caffeinate -d -i -m -u -s` mientras `loca` siga abierto |
-| `a` | encender o apagar los efectos |
-| `b` | modo ahorro: sin efectos ni refresco automático; los datos se actualizan al pulsar una tecla |
-| `m` | activar o soltar el ratón |
+| `g` | traer al frente la app del servicio, o la terminal o el editor desde el que se lanzó |
+| `i` | ficha completa, con el consumo del contenedor |
+| `/` | filtrar por puerto, nombre, tipo o comando (`Esc` limpia) |
+| flechas, `j` `k` | mover la selección |
 | `q` | salir |
 
-Parar, forzar y reiniciar piden confirmación. El motor de Docker no se puede parar desde aquí, porque detendría todos los contenedores.
+Con el ratón, un clic elige, la rueda mueve, y las teclas del pie, los modos y los enlaces del panel son botones.
 
-Para actuar sobre procesos de otros usuarios: `sudo loca`.
+El motor de Docker no se puede parar desde aquí, porque detendría todos los contenedores. Para actuar sobre procesos de otros usuarios, usa `sudo loca`.
 
-## Desarrollo
+## Mantener el Mac despierto o ahorrar batería
 
-`go test ./...`. Ramas con git flow: `main`, `develop`, `feature/*`.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/modos.png">
+  <img src="docs/img/modos.gif" alt="Se activa en vela, después el modo ahorro, que avisa de que la vela gasta batería, y se quita la vela">
+</picture>
+
+| Tecla | Al arrancar | Modo |
+|-------|-------------|------|
+| `c` | `--awake` | **En vela:** ejecuta `caffeinate -d -i -m -u -s` hasta que cierres loca |
+| `a` | `--no-anim` | **Efectos:** los enciende o apaga |
+| `b` | `--eco` | **Ahorro:** sin efectos ni refresco automático; los datos se actualizan al pulsar una tecla |
+| `m` | | **Ratón:** suéltalo para seleccionar y copiar texto |
+
+Las opciones se pueden combinar, pero no se recuerdan entre sesiones. Para fijar una: `alias loca='loca --eco'`.
+
+## En ventanas pequeñas y en scripts
+
+Por debajo de 100 columnas la lista ocupa todo el ancho y el panel se abre con `i`.
+
+<img src="docs/img/estrecho.png" width="640" alt="loca en una terminal de 80 columnas, con la lista a todo el ancho">
+
+`loca --list` imprime una tabla de texto y termina:
+
+```sh
+loca --list | grep 5432
+```
+
+## Más
+
+- [Cómo funciona por dentro](docs/funcionamiento.md): de dónde salen los datos, seguridad y consumo.
+- [Sistema de diseño](DESIGN.md): colores, componentes y reglas de los efectos.
+
+Para desarrollar, `go test ./...` pasa las pruebas y `python3 docs/demo/capturar.py` regenera las imágenes. Las ramas siguen git flow: `main`, `develop` y `feature/*`.
