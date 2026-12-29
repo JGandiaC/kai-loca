@@ -222,7 +222,7 @@ loca comprueba si funciona y te lo dice al activarla:
 
 Cerrar la tapa de un portátil o bloquear la pantalla sigue contando como ausencia. Antes de usarlo en un equipo de empresa, comprueba que sus normas lo permiten.
 
-Las opciones se pueden combinar, pero no se recuerdan entre sesiones. Para fijar una: `alias loca='loca --fantasy --cards'`.
+loca recuerda lo que elijas con las teclas: mundo, vista, efectos, ahorro y ratón. En vela no, hay que pedirlo cada vez. Las opciones de arranque valen solo para esa sesión, y `loca --default` abre el panel como la primera vez.
 
 ## En ventanas pequeñas y en scripts
 

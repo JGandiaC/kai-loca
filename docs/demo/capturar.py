@@ -25,7 +25,7 @@ class Sesion:
             time.sleep(0.2)  # la ventana recibe su tamaño antes de arrancar
             env = dict(os.environ, HOME="/Users/dev", COLORTERM="truecolor", LOCA_DEMO=self.estado.name,
                        PATH=f"{RAIZ}/docs/demo/bin:{os.environ['PATH']}")
-            os.execve(RAIZ / "loca", ["loca", *args], env)
+            os.execve(RAIZ / "loca", ["loca", "--default", *args], env)
         fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", alto, ancho, 0, 0))
         self.crudo, self.tomas, self.raton = b"", [], None
 

@@ -7,7 +7,7 @@ salida = []
 if sys.platform == "win32":
     from winpty import PtyProcess
 
-    p = PtyProcess.spawn([EXE], dimensions=(30, 110))
+    p = PtyProcess.spawn([EXE, "--default"], dimensions=(30, 110))
     leer, escribir = lambda: p.read(65536), p.write
     terminado = lambda: None if p.isalive() else (p.exitstatus or 0)
 else:
@@ -16,7 +16,7 @@ else:
     pid, fd = pty.fork()
     if pid == 0:
         time.sleep(0.5)  # la ventana recibe su tamaño antes de arrancar
-        os.execv(EXE, [EXE])
+        os.execv(EXE, [EXE, "--default"])
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 110, 0, 0))
     leer, escribir = lambda: os.read(fd, 65536).decode(errors="ignore"), lambda s: os.write(fd, s.encode())
 
