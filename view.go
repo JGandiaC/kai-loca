@@ -145,7 +145,7 @@ func (u *ui) rowLine(c columns, r row, selected bool) string {
 	if r.pid != 0 {
 		pid = strconv.Itoa(r.pid)
 	}
-	fg, back := [6]string{strong, strong, muted, muted, muted, muted}, bg
+	fg, back := [6]string{strong, strong, muted, muted, muted, muted}, u.glow(r.key())
 	if group(r) == 2 {
 		fg[0], fg[1] = text, text
 	}
@@ -180,6 +180,9 @@ func (u *ui) header(shown int) string {
 	} else if !u.loading() {
 		parts = append(parts, span{text, "  " + count(len(u.rows), "puerto", "puertos")},
 			span{muted, "   " + count(len(containers), "contenedor", "contenedores")})
+		if u.w < 84 { // leave room for the mode switches
+			parts = parts[:1]
+		}
 		if open > 0 {
 			parts = append(parts, span{warning, fmt.Sprintf("   %d en red", open)})
 		}
@@ -187,7 +190,15 @@ func (u *ui) header(shown int) string {
 	if u.dockerErr != nil {
 		parts = append(parts, span{danger, "   Docker no responde"})
 	}
-	return badge + fit(" loca ", min(6, u.w)) + spans(u.w-6, bg, parts...)
+	used := 6
+	for _, p := range parts {
+		used += width(p.s)
+	}
+	modes, n := u.modes()
+	if used+n+1 > u.w {
+		modes, n = "", 0
+	}
+	return badge + fit(" loca ", min(6, u.w)) + spans(u.w-6-n, bg, parts...) + modes
 }
 
 func count(n int, one, many string) string {
@@ -222,14 +233,18 @@ func (u *ui) hints(rows []row) string {
 		}
 		keys = append(keys, [2]string{"/", "filtrar"}, [2]string{"q", "salir"})
 	}
-	parts, used := []span{}, 0
-	for _, k := range keys {
-		n := width(k[0]) + width(k[1]) + 4
-		if used+n > u.w {
-			break
+	size := func() (n int) {
+		for _, k := range keys {
+			n += width(k[0]) + width(k[1]) + 3
 		}
-		used += n
-		parts = append(parts, span{strong, " " + k[0]}, span{muted, " " + k[1] + "  "})
+		return n
+	}
+	for len(keys) > 1 && size() > u.w { // the way out stays on screen
+		keys = append(keys[:len(keys)-2], keys[len(keys)-1])
+	}
+	parts := []span{}
+	for _, k := range keys {
+		parts = append(parts, span{strong, " " + k[0]}, span{muted, " " + k[1] + " "})
 	}
 	return spans(u.w, bg, parts...)
 }
@@ -294,7 +309,7 @@ func (u *ui) frame() []string {
 	case u.info != nil:
 		out = append(out, u.infoLines(*u.info)...)
 	case u.loading():
-		out = append(out, spans(u.w, bg, span{muted, " Buscando servicios…"}))
+		out = append(out, u.loadingLine())
 	case len(rows) == 0 && u.filter != "":
 		out = append(out, spans(u.w, bg, span{text, " Nada coincide con «" + u.filter + "»."}, span{muted, " Esc limpia el filtro."}))
 	case len(rows) == 0:
@@ -316,13 +331,16 @@ func (u *ui) frame() []string {
 		if len(lines) > space {
 			position = fmt.Sprintf("%d de %d ", u.idx+1, len(rows))
 		}
-		out = append(out, lines[u.top:min(len(lines), u.top+space)]...)
+		out = append(out, u.beam(lines[u.top:min(len(lines), u.top+space)])...)
+	}
+	if u.eco && !u.scanned.IsZero() && u.info == nil && u.confirm == nil {
+		position = "visto a las " + u.scanned.Format("15:04:05") + "  " + position
 	}
 	out = out[:min(len(out), max(1, u.h-3))]
 	for len(out) < u.h-2 {
 		out = append(out, "")
 	}
-	msg := fit(" "+u.msg, max(0, u.w-width(position)))
+	msg := fit(u.statusText(), max(0, u.w-width(position)))
 	status := spans(u.w, bg, span{u.tone, msg}, span{muted, position})
 	return append(out, status, u.hints(rows))
 }

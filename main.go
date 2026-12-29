@@ -16,11 +16,15 @@ import (
 
 const help = `loca - servicios locales por puerto
 
-  loca          panel interactivo
-  loca --list   imprime la tabla y sale
+  loca                 panel interactivo
+  loca --list, -l      imprime la tabla y sale
+  loca --awake, -c     abre el panel sin dejar dormir al Mac (caffeinate -d -i -m -u -s)
+  loca --no-anim, -a   abre el panel sin efectos
+  loca --eco, -b       abre el panel en modo ahorro: sin efectos ni refresco automático
 
 Teclas: flechas o j/k mover, / filtrar, x parar, K forzar, r reiniciar (docker),
         l logs (docker), o abrir en navegador, i info, q salir
+        c en vela, a efectos, b ahorro de batería
 `
 
 const (
@@ -44,29 +48,39 @@ type ui struct {
 	scanning  bool
 	pending   bool
 	quit      bool
+	fx        effects
+	busy      int // actions in progress
+	eco       bool
+	awake     *exec.Cmd // caffeinate while it runs
+	tick      *time.Ticker
+	scanned   time.Time
 	scan      *scanner
 	events    chan func()
 	keys      chan string
 }
 
 func main() {
-	if len(os.Args) > 1 {
-		switch os.Args[1] {
+	u := &ui{scan: &scanner{}, events: make(chan func(), 16), keys: make(chan string, 64), tone: muted,
+		fx: effects{on: true, trail: map[string]time.Time{}, born: map[string]time.Time{}}}
+	awake, eco := false, false
+	for _, arg := range os.Args[1:] {
+		switch arg {
 		case "--list", "-l":
-			rows, err := (&scanner{}).scan(true)
-			if err != nil {
-				fatal(err)
-			}
-			for _, r := range append([]row{{}}, rows...) {
-				fmt.Println(strings.TrimRight(line(r, 200), " "))
-			}
+			list()
+			return
 		case "--help", "-h":
 			fmt.Print(help)
+			return
+		case "--awake", "-c":
+			awake = true
+		case "--no-anim", "-a":
+			u.fx.on = false
+		case "--eco", "-b":
+			eco = true
 		default:
 			fmt.Fprint(os.Stderr, help)
 			os.Exit(2)
 		}
-		return
 	}
 	saved, err := stty("-g")
 	if err != nil {
@@ -81,8 +95,25 @@ func main() {
 	}
 	defer restore()
 	fmt.Print(enter)
-	u := &ui{scan: &scanner{}, events: make(chan func(), 16), keys: make(chan string, 64), tone: muted}
+	u.tick = time.NewTicker(scanEvery)
+	if awake {
+		u.toggleAwake()
+	}
+	defer u.stopAwake()
+	if eco {
+		u.setEco(true)
+	}
 	u.loop()
+}
+
+func list() {
+	rows, err := (&scanner{}).scan(true)
+	if err != nil {
+		fatal(err)
+	}
+	for _, r := range append([]row{{}}, rows...) {
+		fmt.Println(strings.TrimRight(line(r, 200), " "))
+	}
 }
 
 func fatal(err error) {
@@ -125,19 +156,26 @@ func (u *ui) loop() {
 	signal.Notify(term, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGINT)
 	winch := make(chan os.Signal, 1)
 	signal.Notify(winch, syscall.SIGWINCH)
-	tick := time.NewTicker(3 * time.Second)
-	defer tick.Stop()
 
 	u.resize()
 	u.refresh(true)
 	for !u.quit {
+		u.fx.now = time.Now()
 		u.draw()
+		var frame <-chan time.Time
+		if u.animating() {
+			frame = time.After(frameTime)
+		}
 		select {
+		case <-frame:
 		case k := <-u.keys:
 			u.key(k)
+			if u.eco && time.Since(u.scanned) > ecoStale {
+				u.refresh(true)
+			}
 		case f := <-u.events:
 			f()
-		case <-tick.C:
+		case <-u.tick.C:
 			u.refresh(false)
 		case <-winch:
 			u.resize()
@@ -179,7 +217,11 @@ func (u *ui) refresh(force bool) {
 			if err != nil {
 				u.say(danger, "No se pudieron leer los puertos: "+err.Error())
 			} else {
-				u.rows, u.dockerErr = rows, dockerErr
+				if rows == nil {
+					rows = []row{}
+				}
+				u.markBorn(rows)
+				u.rows, u.dockerErr, u.scanned = rows, dockerErr, time.Now()
 			}
 			if u.pending {
 				u.pending = false
@@ -208,6 +250,9 @@ func (u *ui) visible() []row {
 func (u *ui) move(rows []row, d int) {
 	if len(rows) == 0 {
 		return
+	}
+	if d != 0 && u.animated() {
+		u.fx.trail[rows[u.idx].key()] = time.Now()
 	}
 	u.idx = max(0, min(len(rows)-1, u.idx+d))
 	u.sel = rows[u.idx].key()
@@ -280,6 +325,15 @@ func (u *ui) key(k string) {
 	case "/":
 		u.filtering = true
 		return
+	case "c":
+		u.toggleAwake()
+		return
+	case "a":
+		u.toggleEffects()
+		return
+	case "b":
+		u.setEco(!u.eco)
+		return
 	case "\x1b":
 		u.filter = ""
 		return
@@ -351,10 +405,12 @@ func (u *ui) ask(r row, a action) {
 	}
 	u.say(a.tone, a.question+" "+r.app+"? Libera "+label+strings.Join(ports, ", "))
 	u.confirm = func() {
+		u.busy++
 		u.say(muted, a.doing+" "+r.app+"…")
 		go func() {
 			err := act(r, a.verb)
 			u.events <- func() {
+				u.busy--
 				u.say(text, a.done+" "+r.app+".")
 				if err != nil {
 					u.say(danger, r.app+": "+err.Error())

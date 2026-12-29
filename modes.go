@@ -1,0 +1,198 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const (
+	frameTime  = 40 * time.Millisecond
+	revealTime = 350 * time.Millisecond
+	trailTime  = 220 * time.Millisecond
+	bornTime   = 1500 * time.Millisecond
+	scanEvery  = 3 * time.Second
+	ecoStale   = 5 * time.Second
+)
+
+var trueColor = os.Getenv("COLORTERM") == "truecolor" || os.Getenv("COLORTERM") == "24bit"
+
+// effects holds what is glowing right now. Nothing here runs while the panel is idle.
+type effects struct {
+	on     bool
+	now    time.Time
+	reveal time.Time            // first data shown
+	trail  map[string]time.Time // rows the selection has just left
+	born   map[string]time.Time // services that have just appeared
+}
+
+func (u *ui) animated() bool { return u.fx.on && !u.eco }
+
+// animating also forgets finished effects, so the frame timer stops by itself.
+func (u *ui) animating() bool {
+	for k, t := range u.fx.trail {
+		if u.fx.now.Sub(t) >= trailTime {
+			delete(u.fx.trail, k)
+		}
+	}
+	for k, t := range u.fx.born {
+		if u.fx.now.Sub(t) >= bornTime {
+			delete(u.fx.born, k)
+		}
+	}
+	return u.animated() && (u.loading() || u.busy > 0 || u.fx.now.Sub(u.fx.reveal) < revealTime ||
+		len(u.fx.trail) > 0 || len(u.fx.born) > 0)
+}
+
+// markBorn lights up the services that were not in the previous scan.
+func (u *ui) markBorn(rows []row) {
+	now := time.Now()
+	if u.rows == nil {
+		u.fx.reveal = now
+		return
+	}
+	old := map[string]bool{}
+	for _, r := range u.rows {
+		old[r.key()] = true
+	}
+	for _, r := range rows {
+		if !old[r.key()] {
+			u.fx.born[r.key()] = now
+		}
+	}
+}
+
+// glow is the background of a row whose light is fading, or bg when it has none.
+func (u *ui) glow(key string) string {
+	if !u.animated() {
+		return bg
+	}
+	left := 0.0
+	if t, ok := u.fx.trail[key]; ok {
+		left = 0.8 * (1 - float64(u.fx.now.Sub(t))/float64(trailTime))
+	}
+	if t, ok := u.fx.born[key]; ok {
+		left = max(left, 0.8*(1-float64(u.fx.now.Sub(t))/float64(bornTime)))
+	}
+	if left <= 0 {
+		return bg
+	}
+	if !trueColor {
+		return "48;5;" + strconv.Itoa(232+int(left*6))
+	}
+	return fmt.Sprintf("48;2;%d;%d;%d", int(8*(1-left)), int(8+87*left), int(8*(1-left)))
+}
+
+// beam draws the tube switching on: a bright line travels down, lighting the rows it passes.
+func (u *ui) beam(lines []string) []string {
+	since := u.fx.now.Sub(u.fx.reveal)
+	if !u.animated() || since >= revealTime {
+		return lines
+	}
+	n := int(float64(len(lines)) * float64(since) / float64(revealTime))
+	return append(append([]string(nil), lines[:n]...), paint(text, bgSel, strings.Repeat(" ", u.w)))
+}
+
+func (u *ui) phase(step time.Duration, n int) int {
+	return int(u.fx.now.UnixMilli()/step.Milliseconds()) % n
+}
+
+func (u *ui) loadingLine() string {
+	parts := []span{{muted, " Buscando servicios…  "}}
+	if u.animated() {
+		const track, light = 24, 5
+		at := u.phase(frameTime, track-light+1)
+		parts = append(parts, span{rule, strings.Repeat("─", at)}, span{strong, strings.Repeat("━", light)},
+			span{rule, strings.Repeat("─", track-light-at)})
+	}
+	return spans(u.w, bg, parts...)
+}
+
+func (u *ui) statusText() string {
+	if u.busy > 0 && u.animated() {
+		return " " + string([]rune("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")[u.phase(2*frameTime, 10)]) + " " + u.msg
+	}
+	return " " + u.msg
+}
+
+// modes are the three switches in the header; active ones are lit.
+func (u *ui) modes() (string, int) {
+	out, n := "", 0
+	for _, m := range []struct {
+		key, name string
+		on        bool
+	}{{"c", "en vela", u.awake != nil}, {"a", "efectos", u.animated()}, {"b", "ahorro", u.eco}} {
+		fgKey, fgName, back := strong, muted, bg
+		if m.on {
+			fgName, back = strong, bgSel
+		}
+		out += paint(fgKey, back, " "+m.key) + paint(fgName, back, " "+m.name+" ")
+		n += width(m.key) + width(m.name) + 3
+	}
+	return out, n
+}
+
+func (u *ui) toggleEffects() {
+	if u.eco {
+		u.say(warning, "El ahorro apaga los efectos: b lo quita.")
+		return
+	}
+	u.fx.on = !u.fx.on
+	if u.fx.on {
+		u.fx.reveal = time.Now()
+		u.say(text, "Fósforo caliente: efectos encendidos.")
+	} else {
+		u.say(text, "Fósforo quieto: efectos apagados.")
+	}
+}
+
+func (u *ui) setEco(on bool) {
+	u.eco = on
+	if !on {
+		u.tick.Reset(scanEvery)
+		u.say(text, "Fin del ahorro: vuelvo a mirar los puertos cada 3 s.")
+		u.refresh(true)
+		return
+	}
+	u.tick.Stop()
+	if u.awake != nil {
+		u.say(warning, "Ahorro activado. En vela gastas batería: c lo quita.")
+	} else {
+		u.say(text, "Ahorro activado: duermo hasta que pulses una tecla.")
+	}
+}
+
+func (u *ui) toggleAwake() {
+	if u.awake != nil {
+		u.stopAwake()
+		u.say(text, "Fin de la vela: el Mac ya puede dormir.")
+		return
+	}
+	// -w ends caffeinate with loca, even if loca is killed.
+	c := exec.Command("caffeinate", "-d", "-i", "-m", "-u", "-s", "-w", strconv.Itoa(os.Getpid()))
+	if err := c.Start(); err != nil {
+		u.say(danger, "No se pudo iniciar caffeinate: "+err.Error())
+		return
+	}
+	u.awake = c
+	u.say(text, "En vela: pantalla y Mac despiertos mientras loca siga abierto.")
+	go func() {
+		c.Wait()
+		u.events <- func() {
+			if u.awake == c {
+				u.awake = nil
+				u.say(warning, "caffeinate se ha cerrado: el Mac ya puede dormir.")
+			}
+		}
+	}()
+}
+
+func (u *ui) stopAwake() {
+	if u.awake != nil {
+		u.awake.Process.Kill()
+		u.awake = nil
+	}
+}
