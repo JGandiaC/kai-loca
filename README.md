@@ -13,6 +13,19 @@ Qué app o contenedor ocupa cada puerto de tu equipo, a dónde lleva y cómo par
 
 ## Instalar
 
+Descarga el ejecutable de tu sistema en [Releases](https://github.com/JGandiaC/kai-loca/releases/latest) o compílalo.
+
+Los ejecutables no están firmados. En macOS y Linux hay que dar permiso al archivo la primera vez:
+
+```sh
+chmod +x loca-*
+xattr -d com.apple.quarantine loca-*   # solo macOS
+```
+
+En Windows, si SmartScreen avisa: «Más información» y «Ejecutar de todas formas».
+
+### Compilar
+
 Requiere Go 1.22 o posterior.
 
 **macOS y Linux**

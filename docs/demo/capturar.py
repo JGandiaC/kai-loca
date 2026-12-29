@@ -257,13 +257,13 @@ def estrecho():
 def recorridos():
     """Los tres casos de la firma de loca, recortados del panel real."""
     for nombre, fila in (("docker", 0), ("tunel", 5), ("directo", 6)):
-        s = Sesion(104, 28, "--no-anim")
+        s = Sesion(104, 40, "--no-anim")
         s.esperar(1.8)
         s.tecla("j" * fila or "\x1b", 0.6)
         guardar(f"recorrido-{nombre}", s, fija=True)
         f = IMG / f"recorrido-{nombre}.png"
         x, w = round((MARGEN + 63 * CH) * 2), round(41 * CH * 2)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-vf", f"crop={w}:{round(9.6 * FILA) * 2}:{x}:{(MARGEN + 2 * FILA - 8) * 2}", f"{f}.tmp.png"], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-vf", f"crop={w}:{round(9.6 * FILA) * 2}:{x}:{(MARGEN + 3 * FILA - 8) * 2}", f"{f}.tmp.png"], check=True)
         os.replace(f"{f}.tmp.png", f)
 
 
