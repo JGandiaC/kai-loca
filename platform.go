@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -17,6 +19,7 @@ import (
 //	started     start time of one pid, "" if it is gone
 //	terminate   ask a process to finish, or force it
 //	openURL, openApp, keepAwake, rawTerminal, terminalSize, resized
+//	openWindow, makeShortcut, and how to start other programs
 //
 // A start time only has to be stable: it tells a process from another that reused its pid.
 
@@ -71,6 +74,25 @@ func cpuPercent(id string, used time.Duration, born time.Time) string {
 		return "0.0%"
 	}
 	return fmt.Sprintf("%.1f%%", 100*float64(used-last.used)/float64(span))
+}
+
+type file struct {
+	name string
+	data []byte
+	mode os.FileMode
+}
+
+func writeFiles(dir string, files []file) error {
+	for _, f := range files {
+		at := filepath.Join(dir, f.name)
+		if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(at, f.data, f.mode); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func megabytes(b uint64) string { return fmt.Sprintf("%d MB", b>>20) }

@@ -207,3 +207,44 @@ func keepAwake() (*vigil, error) {
 	go func() { c.Wait(); close(done) }()
 	return &vigil{func() { hold.Close() }, done}, nil
 }
+
+// openWindow asks a browser for a window without tabs or address bar; without one that can, any browser.
+func openWindow(page string) (closed <-chan struct{}, err error) {
+	for _, b := range []string{"chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "microsoft-edge", "brave-browser"} {
+		if exe, err := exec.LookPath(b); err == nil {
+			c := exec.Command(exe, "--app="+page, "--window-size=720,820")
+			detach(c)
+			if c.Start() == nil {
+				go c.Wait()
+				return nil, nil
+			}
+		}
+	}
+	return nil, openURL(page)
+}
+
+func widenPath() {}
+
+// makeShortcut adds loca to the applications menu.
+func makeShortcut() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	data := os.Getenv("XDG_DATA_HOME")
+	if data == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		data = filepath.Join(home, ".local", "share")
+	}
+	icon := filepath.Join(data, "icons", "loca.png")
+	quoted := strings.NewReplacer(`\`, `\\\\`, `"`, `\\"`, "`", "\\\\`", "$", `\\$`, "%", "%%").Replace(exe)
+	entry := "[Desktop Entry]\nType=Application\nName=Loca\nComment=Qué hay en marcha en este ordenador\n" +
+		`Exec="` + quoted + `" --window` + "\nIcon=" + icon + "\nTerminal=false\nCategories=Utility;\n"
+	return filepath.Join(data, "applications", "loca.desktop"), writeFiles(data, []file{
+		{"icons/loca.png", icon256(), 0o644},
+		{"applications/loca.desktop", []byte(entry), 0o644},
+	})
+}

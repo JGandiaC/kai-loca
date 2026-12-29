@@ -230,6 +230,24 @@ def vistas():
         guardar(nombre, s, fija=True)
 
 
+def ventana():
+    """La ventana sencilla, en claro y en oscuro. Un osascript falso entrega la dirección en vez de abrirla."""
+    for nombre, extra in (("ventana", []), ("ventana-oscura", ["--blink-settings=preferredColorScheme=0"])):
+        with tempfile.TemporaryDirectory() as d:
+            falso = pathlib.Path(d, "osascript")
+            falso.write_text(f'#!/bin/sh\necho "$4" > {d}/nueva && mv {d}/nueva {d}/url\nexec sleep 30\n')
+            falso.chmod(0o755)
+            env = dict(os.environ, HOME="/Users/dev", LOCA_DEMO=d, PATH=f"{d}:{RAIZ}/docs/demo/bin:{os.environ['PATH']}")
+            p = subprocess.Popen([RAIZ / "loca", "--window"], env=env)
+            while not (url := pathlib.Path(d, "url")).exists():
+                time.sleep(0.05)
+            time.sleep(1)
+            subprocess.run([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2", "--virtual-time-budget=4000", *extra,
+                            "--window-size=720,800", f"--screenshot={IMG / nombre}.png", url.read_text().strip()], check=True, stderr=subprocess.DEVNULL, timeout=30)
+            p.terminate()
+            p.wait()
+
+
 def estrecho():
     s = Sesion(80, 24, "--no-anim")
     s.esperar(1.8)
@@ -250,7 +268,7 @@ def recorridos():
         os.replace(f"{f}.tmp.png", f)
 
 
-ESCENAS = dict(panel=panel, parar=parar, modos=modos, fantasia=fantasia, vistas=vistas, estrecho=estrecho, recorridos=recorridos)
+ESCENAS = dict(panel=panel, parar=parar, modos=modos, fantasia=fantasia, vistas=vistas, ventana=ventana, estrecho=estrecho, recorridos=recorridos)
 if __name__ == "__main__":
     IMG.mkdir(exist_ok=True)
     for e in sys.argv[1:] or ESCENAS:

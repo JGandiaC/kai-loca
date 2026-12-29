@@ -13,7 +13,7 @@ Qué app o contenedor ocupa cada puerto de tu equipo, a dónde lleva y cómo par
 
 ## Instalar
 
-Requiere Go 1.21 o posterior.
+Requiere Go 1.22 o posterior.
 
 **macOS y Linux**
 

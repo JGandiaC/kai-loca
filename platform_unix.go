@@ -53,3 +53,8 @@ func resized() <-chan os.Signal {
 	signal.Notify(c, syscall.SIGWINCH)
 	return c
 }
+
+// detach lets a program outlive the terminal it was started from.
+func detach(c *exec.Cmd) { c.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
+
+func quiet(*exec.Cmd) {}

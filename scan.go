@@ -52,6 +52,7 @@ func run(timeout time.Duration, name string, args ...string) (string, error) {
 	c := exec.CommandContext(ctx, name, args...)
 	c.Env = append(os.Environ(), "LC_ALL=C")
 	c.WaitDelay = time.Second
+	quiet(c)
 	out, err := c.Output()
 	if ctx.Err() != nil {
 		return "", errors.New(name + ": sin respuesta")

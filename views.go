@@ -25,7 +25,7 @@ func (u *ui) setView(v int) {
 	}
 }
 
-// tabs is the second line: how to look at the services, and the way to the other theme.
+// tabs is the second line: how to look at the services, and the ways to the other modes.
 func (u *ui) tabs() string {
 	out, x := paint(keyTone, bg, " v")+paint(muted, bg, " "), 3
 	for v := 0; v < viewCount; v++ {
@@ -45,17 +45,27 @@ func (u *ui) tabs() string {
 		out += paint(fg, back, label)
 		x += w
 	}
-	other := pick("fantasía", "hacker")
-	w := width(other) + 4
+	ways := [][2]string{{"t", pick("fantasía", "hacker")}, {"w", "ventana"}}
+	w := 0
+	for _, m := range ways {
+		w += width(m[1]) + 4
+	}
 	if x+w+1 > u.w {
 		return out + spans(u.w-x, bg)
 	}
-	fg := muted
-	if u.hover(u.w-w, 1, w) {
-		fg = strong
+	out += spans(u.w-x-w, bg)
+	x = u.w - w
+	for _, m := range ways {
+		n := width(m[1]) + 4
+		fg := muted
+		if u.hover(x, 1, n) {
+			fg = strong
+		}
+		u.zone(x, 1, n, m[0], "")
+		out += paint(keyTone, bg, " "+m[0]) + paint(fg, bg, " "+m[1]+" ")
+		x += n
 	}
-	u.zone(u.w-w, 1, w, "t", "")
-	return out + spans(u.w-x-w, bg) + paint(keyTone, bg, " t") + paint(fg, bg, " "+other+" ")
+	return out
 }
 
 // mainWidth is what the current view has once the side panel takes its part.

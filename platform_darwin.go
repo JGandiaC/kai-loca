@@ -1,8 +1,10 @@
 package main
 
 import (
+	_ "embed"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -61,8 +63,8 @@ func started(pid int) string {
 	return strings.Join(f[1:], " ")
 }
 
-func openURL(url string) error {
-	_, err := run(10*time.Second, "open", url)
+func openURL(address string) error {
+	_, err := run(10*time.Second, "open", address)
 	return err
 }
 
@@ -80,4 +82,67 @@ func keepAwake() (*vigil, error) {
 	done := make(chan struct{})
 	go func() { c.Wait(); close(done) }()
 	return &vigil{func() { c.Process.Kill() }, done}, nil
+}
+
+//go:embed window_darwin.js
+var windowScript string
+
+// openWindow uses the scripting that comes with macOS to show the page in a window of its own.
+func openWindow(page string) (closed <-chan struct{}, err error) {
+	home, _, _ := strings.Cut(page, "#")
+	c := exec.Command("osascript", "-l", "JavaScript", "-", page, home+"art/0-0")
+	c.Stdin = strings.NewReader(windowScript)
+	if err := c.Start(); err != nil {
+		return nil, err
+	}
+	done := make(chan struct{})
+	go func() {
+		// It fails at once if the system does not allow it: any browser will do then.
+		began := time.Now()
+		if c.Wait() != nil && time.Since(began) < 3*time.Second && openURL(page) == nil {
+			return
+		}
+		close(done)
+	}()
+	return done, nil
+}
+
+// widenPath looks for docker where an app opened from the Finder would not.
+func widenPath() {
+	home, _ := os.UserHomeDir()
+	os.Setenv("PATH", os.Getenv("PATH")+":/usr/local/bin:/opt/homebrew/bin:"+home+"/.docker/bin")
+}
+
+// makeShortcut builds an app with a copy of loca inside, so it works wherever it is moved.
+func makeShortcut() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	binary, err := os.ReadFile(exe)
+	if err != nil {
+		return "", err
+	}
+	app := filepath.Join(home, "Applications", "Loca.app")
+	info := `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Loca</string>
+<key>CFBundleIdentifier</key><string>com.github.jgandiac.loca</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleExecutable</key><string>abrir</string>
+<key>CFBundleIconFile</key><string>loca</string>
+<key>LSUIElement</key><true/>
+</dict></plist>
+`
+	return app, writeFiles(app+"/Contents", []file{
+		{"Info.plist", []byte(info), 0o644},
+		{"Resources/loca.icns", icns(), 0o644},
+		{"MacOS/abrir", []byte("#!/bin/sh\nexec \"$(dirname \"$0\")/loca\" --window\n"), 0o755},
+		{"MacOS/loca", binary, 0o755},
+	})
 }

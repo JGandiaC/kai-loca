@@ -17,6 +17,8 @@ import (
 const help = `loca - servicios locales por puerto
 
   loca                 panel interactivo
+  loca --window, -w    abre una ventana sencilla, para quien no usa la terminal
+  loca --shortcut      crea un icono para abrir esa ventana
   loca --list, -l      imprime la tabla y sale
   loca --awake, -c     abre el panel sin dejar dormir al equipo
   loca --no-anim, -a   abre el panel sin efectos
@@ -27,7 +29,8 @@ const help = `loca - servicios locales por puerto
 Teclas: flechas o j/k mover, / filtrar, x parar, K forzar, r reiniciar (docker),
         l logs (docker), o abrir en navegador, i info, q salir
         g ir a la app, c en vela, a efectos, b ahorro de batería, m ratón
-        t modo hacker o fantasía, v o 1 2 3 cambiar de vista
+        t modo hacker o fantasía, v o 1 2 3 cambiar de vista,
+        w abrir la ventana sencilla
 
 Ratón: clic elige, rueda mueve, y cada tecla del pie es un botón.
 `
@@ -83,6 +86,18 @@ func main() {
 			return
 		case "--help", "-h":
 			fmt.Print(help)
+			return
+		case "--window", "-w":
+			if err := runWindow(); err != nil {
+				fatal(err)
+			}
+			return
+		case "--shortcut":
+			at, err := makeShortcut()
+			if err != nil {
+				fatal(err)
+			}
+			fmt.Println("Icono creado:", at)
 			return
 		case "--awake", "-c":
 			awake = true
@@ -370,6 +385,13 @@ func (u *ui) key(k string) {
 		return
 	case "k":
 		u.vertical(rows, -1)
+		return
+	case "w":
+		if err := launchWindow(); err != nil {
+			u.say(danger, "No se pudo abrir la ventana: "+err.Error())
+		} else {
+			u.say(text, pick("Abriendo la ventana sencilla…", "Se abre una ventana al mundo sencillo…"))
+		}
 		return
 	case "t":
 		u.toggleTheme()

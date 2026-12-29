@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/netip"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"runtime"
@@ -30,6 +31,8 @@ var (
 	memoryInfo        = kernel32.NewProc("K32GetProcessMemoryInfo")
 	setConsoleMode    = kernel32.NewProc("SetConsoleMode")
 	screenBufferInfo  = kernel32.NewProc("GetConsoleScreenBufferInfo")
+	consoleProcesses  = kernel32.NewProc("GetConsoleProcessList")
+	freeConsole       = kernel32.NewProc("FreeConsole")
 	setExecutionState = kernel32.NewProc("SetThreadExecutionState")
 )
 
@@ -370,4 +373,61 @@ func resized() <-chan os.Signal {
 		}
 	}()
 	return c
+}
+
+const noWindow = 0x08000000 // CREATE_NO_WINDOW
+
+// quiet stops commands such as docker from flashing a console when loca has none.
+func quiet(c *exec.Cmd) { c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: noWindow} }
+
+func detach(c *exec.Cmd) { quiet(c) }
+
+// openWindow uses Edge, which comes with Windows, or Chrome, without tabs or address bar.
+func openWindow(page string) (closed <-chan struct{}, err error) {
+	// Opened with a double click, loca is alone in its console: close it.
+	var pids [2]uint32
+	if n, _, _ := consoleProcesses.Call(uintptr(unsafe.Pointer(&pids[0])), 2); n == 1 {
+		freeConsole.Call()
+	}
+	for _, dir := range []string{os.Getenv("ProgramFiles(x86)"), os.Getenv("ProgramFiles"), os.Getenv("LocalAppData")} {
+		for _, b := range []string{`Microsoft\Edge\Application\msedge.exe`, `Google\Chrome\Application\chrome.exe`} {
+			exe := filepath.Join(dir, b)
+			if _, err := os.Stat(exe); dir == "" || err != nil {
+				continue
+			}
+			c := exec.Command(exe, "--app="+page, "--window-size=720,820")
+			if c.Start() == nil {
+				go c.Wait()
+				return nil, nil
+			}
+		}
+	}
+	return nil, openURL(page)
+}
+
+func widenPath() {}
+
+// makeShortcut leaves an icon on the desktop.
+func makeShortcut() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	dir = filepath.Join(dir, "loca")
+	if err := writeFiles(dir, []file{{"loca.ico", ico(), 0o644}}); err != nil {
+		return "", err
+	}
+	// The paths travel as variables, so none of them can be read as code.
+	c := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command",
+		`$ErrorActionPreference='Stop'; $p=[Environment]::GetFolderPath('Desktop')+'\Loca.lnk'; `+
+			`$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p); $s.TargetPath=$env:LOCA_EXE; `+
+			`$s.Arguments='--window'; $s.IconLocation=$env:LOCA_ICO; $s.WindowStyle=7; $s.Save(); [Console]::Out.Write($p)`)
+	c.Env = append(os.Environ(), "LOCA_EXE="+exe, "LOCA_ICO="+filepath.Join(dir, "loca.ico"))
+	quiet(c)
+	out, err := c.Output()
+	return string(out), err
 }
