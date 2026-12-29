@@ -53,11 +53,13 @@ Crea una app en `~/Applications` en macOS, una entrada en el menú de aplicacion
 | Ventana sencilla | ventana propia | Chrome, Chromium, Edge o Brave sin pestañas; si no hay, el navegador | Edge o Chrome sin pestañas |
 | `c` en vela | `caffeinate` | `systemd-inhibit` | API de Windows |
 | `o` abrir la web | sí | con `xdg-open` | sí |
+| Apps abiertas sin puerto | sí | en escritorios con systemd, como GNOME o KDE | sí |
+| Programas de terminal sin puerto | sí | sí | no |
 | Procesos de otros usuarios | se ven; pararlos pide `sudo` | se ve el puerto; el resto pide `sudo` | se ve el nombre; el resto pide administrador |
 
 ## Saber quién ocupa un puerto
 
-La lista separa lo tuyo de lo que trae el sistema: contenedores, túneles, procesos, y apps y sistema. Un `node` aparece con el nombre de su proyecto y un contenedor con el suyo, no como «Docker».
+La lista separa lo tuyo de lo que trae el sistema: contenedores, túneles, procesos, apps abiertas y sistema. Lo que no usa ningún puerto también sale, con un guion: aplicaciones con ventana, programas que lanzaste desde una terminal y contenedores sin puertos publicados. Un `node` aparece con el nombre de su proyecto y un contenedor con el suyo, no como «Docker».
 
 `ALCANCE` dice si el puerto solo escucha en este equipo (`local`) o también para otros (`red`, en ámbar).
 
@@ -99,7 +101,8 @@ En fichas, las flechas se mueven también en horizontal.
 | Tortuga | un contenedor | lleva la casa a cuestas |
 | Serpiente | un túnel | entra por un sitio y sale por otro |
 | Lobo | un proceso | anda despierto y por su cuenta |
-| Gigante dormido | una app o algo del sistema | mejor no despertarlo |
+| Búho | una app abierta | te mira desde su ventana |
+| Gigante dormido | algo del sistema | mejor no despertarlo |
 
 Cada servicio tiene su color y su paisaje: mar, cueva, bosque o montaña. En las fichas, las gemas de **furia** son CPU y las de **peso**, memoria. Las criaturas se mueven mientras usas loca y se quedan quietas a los 30 segundos sin tocar nada, para no gastar.
 
@@ -126,6 +129,7 @@ Para quien no sabe qué es un puerto, ni falta que le hace. `w` la abre desde el
 - Solo tiene lo necesario: **Abrir**, **Apagar** y que el equipo no se duerma.
 - En «Más opciones», los contenedores se pueden **reiniciar** y **ver su registro** en directo, sin salir de la ventana.
 - Antes de apagar, explica qué pasará y si se podrá volver a encender. Los contenedores se encienden desde la misma ventana.
+- Las aplicaciones abiertas tienen su apartado, con **Ver** (en macOS) y **Cerrar**.
 - Lo del sistema va aparte y no se puede apagar.
 - «Datos para quien te ayude» guarda el puerto y el PID, por si alguien los pide.
 
@@ -156,6 +160,8 @@ Parar, forzar y reiniciar preguntan antes y nombran los puertos que se liberan. 
 | `q` | salir |
 
 Con el ratón, un clic elige, la rueda mueve, y las teclas del pie, los modos y los enlaces del panel son botones.
+
+A las apps abiertas, `x` les pide que se cierren como desde su menú, para que puedan ofrecerte guardar. `K` no espera.
 
 El motor de Docker no se puede parar desde aquí, porque detendría todos los contenedores. Para actuar sobre procesos de otros usuarios, usa `sudo loca` o, en Windows, una terminal de administrador.
 

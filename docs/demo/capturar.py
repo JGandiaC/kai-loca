@@ -256,7 +256,7 @@ def estrecho():
 
 def recorridos():
     """Los tres casos de la firma de loca, recortados del panel real."""
-    for nombre, fila in (("docker", 0), ("tunel", 4), ("directo", 5)):
+    for nombre, fila in (("docker", 0), ("tunel", 5), ("directo", 6)):
         s = Sesion(104, 28, "--no-anim")
         s.esperar(1.8)
         s.tecla("j" * fila or "\x1b", 0.6)
