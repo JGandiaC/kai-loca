@@ -31,6 +31,7 @@ Se abre un momento desde la terminal, a menudo junto a un editor, y a veces se d
 - Un binario de Go sin dependencias, para macOS, Linux y Windows. Solo TCP.
 - Abrir la app de un servicio solo existe en macOS. En Windows, los programas de consola no admiten un cierre limpio.
 - Licencia MIT.
+- Versión portátil en un solo archivo de Python, sin binario: la ventana sencilla y órdenes de terminal, sin el panel.
 - Ligereza como requisito: sin trabajo en reposo y con un modo de ahorro de batería.
 - Teclado y ratón; todo lo que se hace con el ratón tiene tecla.
 - Tres vistas: lista, mapa de conexiones y fichas.
