@@ -28,6 +28,7 @@ type effects struct {
 	trail  map[string]time.Time // rows the selection has just left
 	born   map[string]time.Time // services that have just appeared
 	picked time.Time            // last change of selection
+	input  time.Time            // last key or click
 }
 
 func (u *ui) animated() bool { return u.fx.on && !u.eco }

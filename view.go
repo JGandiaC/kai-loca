@@ -451,15 +451,19 @@ func (u *ui) panel(r row, w int) []panelLine {
 		about += ", proyecto " + r.project
 	}
 	out := []panelLine{{parts: []span{{strong, r.app}}}, {parts: []span{{muted, about}}}}
-	if fantasy && w >= spriteW+16 {
-		beside := [spriteH][]span{1: {{strong, "  " + r.app}}, 2: {{muted, "  " + about}},
-			3: {{heading, "  " + strings.TrimSuffix(groupName(group(r)), "s") + ", puerta " + strconv.Itoa(r.port)}}}
-		if group(r) == 3 {
-			beside[3] = []span{{heading, "  Gigante dormido, puerta " + strconv.Itoa(r.port)}}
+	if fantasy && w >= sceneW+16 {
+		pic := paint18(group(r), seed(r.app), u.moment(), u.blinking())
+		beside := [sceneH][]span{{}, {{strong, "  " + r.app}}, {{muted, "  " + about}}, {{heading, "  " + species(group(r))}},
+			{{heading, "  Puerta " + strconv.Itoa(r.port)}}}
+		if r.cid == "" && r.cpu != "" {
+			beside[5] = []span{{warning, "  " + fury(r)}, {muted, " furia"}}
+			beside[6] = []span{{keyTone, "  " + weight(r)}, {muted, " peso"}}
+		} else if h := health(r); h != "" {
+			beside[5] = []span{{text, "  Está " + h}}
 		}
 		out = nil
 		for n, parts := range beside {
-			out = append(out, panelLine{raw: sprite(group(r), n, bgPanel, u.blinking()), rawW: spriteW, parts: parts})
+			out = append(out, panelLine{raw: pic.line(n), rawW: sceneW, parts: parts})
 		}
 	}
 	out = append(append(out, section(pick("Recorrido", "Senda"))...), u.route(r)...)

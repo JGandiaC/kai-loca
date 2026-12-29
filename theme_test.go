@@ -7,7 +7,7 @@ import (
 
 func TestSpritesAreWhole(t *testing.T) {
 	for g, s := range sprites {
-		if len(s) != 2*spriteH {
+		if len(s) != spriteW {
 			t.Errorf("creature %d has %d lines", g, len(s))
 		}
 		for n, l := range s {

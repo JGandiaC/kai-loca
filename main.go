@@ -166,6 +166,7 @@ func (u *ui) loop() {
 	winch := resized()
 
 	u.resize()
+	u.fx.input = time.Now()
 	u.refresh(true)
 	for !u.quit {
 		u.fx.now = time.Now()
@@ -173,10 +174,13 @@ func (u *ui) loop() {
 		var frame <-chan time.Time
 		if u.animating() {
 			frame = time.After(frameTime)
+		} else if u.lively() {
+			frame = time.After(ambientTime)
 		}
 		select {
 		case <-frame:
 		case k := <-u.keys:
+			u.fx.input = time.Now()
 			u.key(k)
 			if u.eco && time.Since(u.scanned) > ecoStale {
 				u.refresh(true)

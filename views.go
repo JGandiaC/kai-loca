@@ -211,7 +211,7 @@ func (u *ui) cards(rows []row, w int) (cards []card, titles map[int]string, tota
 		// What belongs to the user takes more room than what macOS brings.
 		h = 3
 		if fantasy {
-			h = spriteH
+			h = sceneH + 2
 		}
 		if g == 3 {
 			h = 2
@@ -241,12 +241,8 @@ func (u *ui) cardLine(r row, c card, n int, back string, lit, blink bool) string
 	if r.via == "" {
 		last = span{soft, usage(r)}
 	}
-	if fantasy && c.h == spriteH && c.w >= spriteW+12 {
-		lines := [][]span{{name}, {{soft, "puerta "}, id}, {{soft, r.kind}}, {reach}, {last}, {}}
-		if r.via == "" { // CPU and memory do not fit on one line beside the creature
-			lines[4], lines[5] = []span{{soft, r.cpu + " " + pick("CPU", "furia")}}, []span{{soft, r.mem}}
-		}
-		return paint(text, back, " ") + sprite(group(r), n, back, blink) + spans(c.w-spriteW-1, back, append([]span{{text, " "}}, lines[n]...)...)
+	if fantasy && c.h == sceneH+2 && c.w >= sceneW+11 {
+		return u.framed(r, c.w, n, back, last, blink)
 	}
 	pad := span{text, fmt.Sprintf(" %5d  ", r.port)}
 	pad.fg = id.fg
@@ -294,6 +290,45 @@ func (u *ui) grid(rows []row, y, w, h int) []string {
 		lines = append(lines, line+spans(max(0, w-x), bg))
 	}
 	return u.beam(lines, w)
+}
+
+// framed draws a creature as a plate of the codex: its name on the frame, its scene and its traits.
+func (u *ui) framed(r row, w, n int, back string, target span, blink bool) string {
+	frame, soft := rule, muted
+	if back == bgSel {
+		frame, soft = keyTone, text
+	}
+	if n == 0 || n == sceneH+1 {
+		left, right, label := "╔═", "═╗", span{strong, " " + r.app + " "}
+		if n > 0 {
+			left, right, label = "╚═", "═╝", span{target.fg, " " + target.s + " "}
+			if r.via == "" {
+				label = span{frame, "═◆═"}
+			}
+		}
+		label.s = fit(label.s, min(width(label.s), w-4))
+		line := strings.Repeat("═", max(0, w-4-width(label.s)))
+		parts := []span{{frame, left}, label, {frame, line + right}}
+		// A glint runs along the frame once, when it is picked.
+		if since := u.fx.now.Sub(u.fx.picked); back == bgSel && u.animated() && since < routeTime {
+			if at := int(float64(len([]rune(line))) * float64(since) / float64(routeTime)); at < width(line) {
+				parts = []span{{frame, left}, label, {frame, strings.Repeat("═", at)}, {strong, "◆"}, {frame, strings.Repeat("═", width(line)-at-1) + right}}
+			}
+		}
+		return spans(w, bg, parts...)
+	}
+	reach := span{soft, scope(r)}
+	if exposed(r) {
+		reach.fg = warning
+	}
+	traits := [sceneH]span{{strong, strconv.Itoa(r.port)}, {soft, r.kind}, reach}
+	if r.cid == "" && r.cpu != "" {
+		traits[3], traits[4], traits[5], traits[6] = span{soft, "furia"}, span{warning, fury(r)}, span{soft, "peso"}, span{keyTone, weight(r)}
+	} else if h := health(r); h != "" {
+		traits[4] = span{text, h}
+	}
+	pic := paint18(group(r), seed(r.app), u.moment(), blink)
+	return paint(frame, bg, "║") + pic.line(n-1) + spans(w-sceneW-2, back, span{text, " "}, traits[n-1]) + paint(frame, bg, "║")
 }
 
 // vertical moves the selection up or down; in the grid, to the closest card of the next line.
