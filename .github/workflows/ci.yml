@@ -1,0 +1,35 @@
+name: ci
+on:
+  push:
+    branches: [main, develop, "feature/**", "release/**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - run: go vet ./...
+      - run: go test -v ./...
+      - run: go build -o loca.exe .
+      - run: ./loca.exe --list
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - if: runner.os == 'Windows'
+        run: pip install pywinpty==2.0.15
+      - name: Panel en una terminal real
+        run: python .github/humo.py

@@ -121,7 +121,7 @@ func (u *ui) routes(rows []row, y, w, h int) []string {
 }
 
 func (u *ui) routeLine(r row, first, last bool, w int, selected, hovered bool) string {
-	hub, hubTone := pick(" Este Mac", " Este reino"), text
+	hub, hubTone := pick(" E"+thisMachine()[1:], " Este reino"), text
 	if exposed(r) {
 		hub, hubTone = pick(" La red", " Más allá"), warning
 	}

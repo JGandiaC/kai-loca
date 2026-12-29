@@ -5,8 +5,10 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -31,7 +33,10 @@ func (r row) key() string { return strconv.Itoa(r.port) + "|" + strconv.Itoa(r.p
 // owner identifies the thing an action hits; several ports can share it.
 func (r row) owner() string { return strconv.Itoa(r.pid) + "|" + r.cid }
 
-type proc struct{ cpu, mem, start, cmd, host string }
+type proc struct {
+	cpu, mem, start, cmd, host string
+	system                     bool // part of the operating system
+}
 
 type scanner struct {
 	cwd, host map[string]string // by pid|start
@@ -120,7 +125,7 @@ func parsePs(out string) map[int]proc {
 			continue
 		}
 		kb, _ := strconv.Atoi(f[2])
-		ps[pid] = proc{f[1] + "%", strconv.Itoa(kb/1024) + " MB", strings.Join(f[3:8], " "), clean(strings.Join(f[8:], " ")), ""}
+		ps[pid] = proc{f[1] + "%", strconv.Itoa(kb/1024) + " MB", strings.Join(f[3:8], " "), clean(strings.Join(f[8:], " ")), "", false}
 	}
 	return ps
 }
@@ -175,11 +180,11 @@ func containerPort(target string, n int) string {
 
 var (
 	appRe    = regexp.MustCompile(`^/.*?/([^/]+)\.app/`)
-	engineRe = regexp.MustCompile(`(?i)com\.docker|/Docker\.app/|vpnkit|OrbStack|limactl|colima|gvproxy`)
+	engineRe = regexp.MustCompile(`(?i)com\.docker|/Docker\.app/|vpnkit|OrbStack|limactl|colima|gvproxy|^\S*(docker-proxy|dockerd|containerd|rootlesskit|rootlessport|slirp4netns|wslrelay)\b`)
 )
 
 func isSystem(cmd string) bool {
-	for _, p := range []string{"/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/"} {
+	for _, p := range []string{"/System/", "/usr/libexec/", "/usr/lib/systemd/", "/lib/systemd/", "/usr/sbin/", "/sbin/"} {
 		if strings.HasPrefix(cmd, p) {
 			return true
 		}
@@ -190,7 +195,7 @@ func isSystem(cmd string) bool {
 // identify turns a command line and its folder into a type and a recognisable name.
 func identify(cmd, cwd, home string) (kind, app string) {
 	exe, _, _ := strings.Cut(cmd, " ")
-	kind = strings.ToLower(strings.Trim(filepath.Base(exe), "-:"))
+	kind = strings.ToLower(strings.Trim(path.Base(exe), "-:"))
 	if m := appRe.FindStringSubmatch(cmd); m != nil && m[1] != "Python" && m[1] != "Electron" {
 		if isSystem(cmd) {
 			return "sistema", m[1]
@@ -198,12 +203,23 @@ func identify(cmd, cwd, home string) (kind, app string) {
 		return "app", m[1]
 	}
 	if isSystem(cmd) {
-		return "sistema", filepath.Base(exe)
+		return "sistema", path.Base(exe)
 	}
 	if name := projectName(cwd, home); name != "" {
 		return kind, name
 	}
 	return kind, kind
+}
+
+func firstWord(s string) string {
+	w, _, _ := strings.Cut(s, " ")
+	return w
+}
+
+// homeDir and every other folder use forward slashes, on Windows too.
+func homeDir() string {
+	home, _ := os.UserHomeDir()
+	return filepath.ToSlash(home)
 }
 
 // projectName is the folder relative to its git repo, e.g. "shop/web".
@@ -217,63 +233,52 @@ func projectName(cwd, home string) string {
 		}
 	}
 	dir := strings.Join(parts, "/")
-	if dir == "" || dir == "/" || dir == home {
+	if dir == "" || dir == "/" || dir == home || strings.HasSuffix(dir, ":") {
 		return ""
 	}
-	for d := dir; d != "/" && d != "." && d != home; d = filepath.Dir(d) {
-		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
-			return clean(strings.TrimPrefix(dir, filepath.Dir(d)+"/"))
+	for d := dir; d != "/" && d != "." && d != home; d = path.Dir(d) {
+		if _, err := os.Stat(path.Join(d, ".git")); err == nil {
+			return clean(strings.TrimPrefix(dir, path.Dir(d)+"/"))
 		}
 	}
-	return clean(filepath.Base(dir))
+	return clean(path.Base(dir))
 }
 
 // loadOrigins finds the folder and the app of the processes not seen before.
 func (s *scanner) loadOrigins(ps map[int]proc) {
 	fresh, hosts := map[string]string{}, map[string]string{}
-	var missing []string
+	var missing []int
 	for pid, p := range ps {
-		id := strconv.Itoa(pid)
-		k := id + "|" + p.start
+		k := strconv.Itoa(pid) + "|" + p.start
 		if v, ok := s.cwd[k]; ok {
 			fresh[k], hosts[k] = v, s.host[k]
 		} else {
 			fresh[k] = ""
-			missing = append(missing, id)
+			missing = append(missing, pid)
 		}
 	}
 	s.cwd, s.host = fresh, hosts
 	if len(missing) == 0 {
 		return
 	}
-	if all, err := run(5*time.Second, "ps", "-axww", "-o", "pid=,ppid=,command="); err == nil {
-		parents := parseParents(all)
-		for _, id := range missing {
-			pid, _ := strconv.Atoi(id)
-			s.host[id+"|"+ps[pid].start] = hostApp(pid, parents)
-		}
-	}
-	// lsof exits 1 when it may not read some process; the rest is still valid.
-	out, _ := run(5*time.Second, "lsof", "-a", "-d", "cwd", "-p", strings.Join(missing, ","), "-Fpn")
-	pid := 0
-	for _, l := range strings.Split(out, "\n") {
-		if strings.HasPrefix(l, "p") {
-			pid, _ = strconv.Atoi(l[1:])
-		} else if strings.HasPrefix(l, "n/") {
-			s.cwd[strconv.Itoa(pid)+"|"+ps[pid].start] = l[1:]
-		}
+	cwd, host := origins(missing)
+	for _, pid := range missing {
+		k := strconv.Itoa(pid) + "|" + ps[pid].start
+		s.cwd[k], s.host[k] = cwd[pid], host[pid]
 	}
 }
 
 func (s *scanner) scan(force bool) ([]row, error) {
-	out, err := run(5*time.Second, "netstat", "-anv", "-p", "tcp")
+	rows, err := listeners()
 	if err != nil {
 		return nil, err
 	}
-	rows := parseNetstat(out)
-	var pids, sig []string
+	var pids []int
+	var sig []string
 	for _, r := range rows {
-		pids = append(pids, strconv.Itoa(r.pid))
+		if r.pid != 0 && !slices.Contains(pids, r.pid) {
+			pids = append(pids, r.pid)
+		}
 		sig = append(sig, r.key())
 	}
 	sort.Strings(sig)
@@ -300,9 +305,7 @@ func (s *scanner) scan(force bool) ([]row, error) {
 
 	ps := map[int]proc{}
 	if len(pids) > 0 {
-		// ps exits 1 if a pid has just died; the rest is still valid.
-		out, _ = run(5*time.Second, "ps", "-ww", "-o", "pid=,pcpu=,rss=,lstart=,command=", "-p", strings.Join(pids, ","))
-		ps = parsePs(out)
+		ps = processes(pids)
 	}
 	s.loadOrigins(ps)
 	for pid, p := range ps {
@@ -314,7 +317,7 @@ func (s *scanner) scan(force bool) ([]row, error) {
 }
 
 func merge(rows []row, ps map[int]proc, docker []row, cwds map[string]string) []row {
-	home, _ := os.UserHomeDir()
+	home := homeDir()
 	published := map[int]bool{}
 	for _, d := range docker {
 		published[d.port] = true
@@ -333,15 +336,18 @@ func merge(rows []row, ps map[int]proc, docker []row, cwds map[string]string) []
 		p := ps[r.pid]
 		r.engine = engineRe.MatchString(p.cmd)
 		// Colima and Lima forward container ports through ssh.
-		if published[r.port] && (r.engine || strings.HasPrefix(filepath.Base(p.cmd), "ssh")) {
+		if published[r.port] && (r.engine || r.pid == 0 || strings.HasPrefix(path.Base(p.cmd), "ssh")) {
 			continue
 		}
 		r.cpu, r.mem, r.start, r.cmd = p.cpu, p.mem, p.start, p.cmd
 		r.cwd = cwds[strconv.Itoa(r.pid)+"|"+p.start]
 		r.host = p.host
-		r.kind, r.app = "?", "?"
+		r.kind, r.app = "?", "de otro usuario"
 		if p.cmd != "" {
 			r.kind, r.app = identify(p.cmd, r.cwd, home)
+			if p.system {
+				r.kind, r.app = "sistema", firstWord(p.cmd)
+			}
 			if via, name, target := tunnel(p.cmd, r.port); via != "" {
 				r.via, r.kind, r.app, r.target = via, via, name, target
 			}

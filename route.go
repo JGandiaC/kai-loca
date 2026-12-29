@@ -1,7 +1,7 @@
 package main
 
 import (
-	"path/filepath"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -19,7 +19,7 @@ func tunnel(cmd string, port int) (via, name, target string) {
 	if len(f) == 0 {
 		return
 	}
-	exe := strings.TrimSuffix(filepath.Base(f[0]), ":")
+	exe := strings.TrimSuffix(path.Base(f[0]), ":")
 	switch exe {
 	case "ssh", "autossh":
 		name, target = sshForward(f[1:], port)
@@ -148,4 +148,4 @@ func hostApp(pid int, ps map[int]parent) string {
 	return ""
 }
 
-func appName(path string) string { return clean(strings.TrimSuffix(filepath.Base(path), ".app")) }
+func appName(bundle string) string { return clean(strings.TrimSuffix(path.Base(bundle), ".app")) }

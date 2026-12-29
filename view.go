@@ -2,8 +2,7 @@ package main
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
+	"path"
 	"regexp"
 	"slices"
 	"sort"
@@ -96,7 +95,7 @@ func detail(r row) string {
 	if strings.HasPrefix(exe, "/") {
 		return args
 	}
-	return filepath.Base(exe) + " " + args
+	return path.Base(exe) + " " + args
 }
 
 // column is one field of the table; the ones that do not fit are left out.
@@ -359,7 +358,7 @@ type panelLine struct {
 
 // startedAt shortens the date ps gives.
 func startedAt(s string) string {
-	t, err := time.ParseInLocation("Mon Jan 2 15:04:05 2006", s, time.Local)
+	t, err := time.ParseInLocation(startLayout, s, time.Local)
 	if err != nil {
 		return s
 	}
@@ -371,7 +370,7 @@ func startedAt(s string) string {
 
 // route draws the way a connection takes, from the address on this Mac to whoever answers.
 func (u *ui) route(r row) []panelLine {
-	from, who := strings.ReplaceAll(r.bind, ",", ", ")+":"+strconv.Itoa(r.port), pick("solo este Mac", "solo en este reino")
+	from, who := strings.ReplaceAll(r.bind, ",", ", ")+":"+strconv.Itoa(r.port), pick("solo "+thisMachine(), "solo en este reino")
 	fromTone, whoTone := strong, muted
 	if exposed(r) {
 		fromTone, whoTone, who = warning, warning, pick("abierto a la red", "suelta: abierta a la red")
@@ -498,7 +497,7 @@ func (u *ui) panel(r row, w int) []panelLine {
 }
 
 func tilde(p string) string {
-	if home, err := os.UserHomeDir(); err == nil && (p == home || strings.HasPrefix(p, home+"/")) {
+	if home := homeDir(); home != "" && (p == home || strings.HasPrefix(p, home+"/")) {
 		return "~" + p[len(home):]
 	}
 	return p
