@@ -412,6 +412,22 @@ func runWindow() error {
 	}
 }
 
+// opens starts a browser and tells whether it got going. One that is already open hands the page over
+// and ends well at once; one that cannot start ends badly, and another should be tried.
+func opens(c *exec.Cmd) bool {
+	if c.Start() != nil {
+		return false
+	}
+	ended := make(chan error, 1)
+	go func() { ended <- c.Wait() }()
+	select {
+	case err := <-ended:
+		return err == nil
+	case <-time.After(2 * time.Second):
+		return true
+	}
+}
+
 // launchWindow opens the window from the panel, as a program of its own.
 func launchWindow() error {
 	exe, err := os.Executable()

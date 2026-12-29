@@ -395,9 +395,7 @@ func openWindow(page string) (closed <-chan struct{}, err error) {
 			if _, err := os.Stat(exe); dir == "" || err != nil {
 				continue
 			}
-			c := exec.Command(exe, "--app="+page, "--window-size=720,820")
-			if c.Start() == nil {
-				go c.Wait()
+			if opens(exec.Command(exe, "--app="+page, "--window-size=720,820")) {
 				return nil, nil
 			}
 		}
