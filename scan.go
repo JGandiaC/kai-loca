@@ -21,7 +21,9 @@ type row struct {
 	cid                  string
 	start, cwd, cpu, mem string
 	project, status      string
-	engine               bool // Docker/VM backend: killing it would stop every container
+	via, target          string // port forwarding: tool and destination
+	host                 string // path of the .app to open
+	engine               bool   // Docker/VM backend: killing it would stop every container
 }
 
 func (r row) key() string { return strconv.Itoa(r.port) + "|" + strconv.Itoa(r.pid) + "|" + r.cid }
@@ -29,10 +31,10 @@ func (r row) key() string { return strconv.Itoa(r.port) + "|" + strconv.Itoa(r.p
 // owner identifies the thing an action hits; several ports can share it.
 func (r row) owner() string { return strconv.Itoa(r.pid) + "|" + r.cid }
 
-type proc struct{ cpu, mem, start, cmd string }
+type proc struct{ cpu, mem, start, cmd, host string }
 
 type scanner struct {
-	cwd       map[string]string // pid|start -> cwd
+	cwd, host map[string]string // by pid|start
 	listeners string
 	docker    []row
 	dockerErr error
@@ -118,7 +120,7 @@ func parsePs(out string) map[int]proc {
 			continue
 		}
 		kb, _ := strconv.Atoi(f[2])
-		ps[pid] = proc{f[1] + "%", strconv.Itoa(kb/1024) + " MB", strings.Join(f[3:8], " "), clean(strings.Join(f[8:], " "))}
+		ps[pid] = proc{f[1] + "%", strconv.Itoa(kb/1024) + " MB", strings.Join(f[3:8], " "), clean(strings.Join(f[8:], " ")), ""}
 	}
 	return ps
 }
@@ -153,12 +155,22 @@ func parseDocker(out string) []row {
 				b, _ = strconv.Atoi(hi)
 			}
 			for port := a; port <= b; port++ {
-				rows = addRow(rows, seen, row{port: port, kind: "docker", app: clean(f[1]), bind: bind,
+				rows = addRow(rows, seen, row{port: port, via: "docker", target: containerPort(target, port-a), kind: "docker", app: clean(f[1]), bind: bind,
 					cmd: clean(f[2]), cid: f[0], project: clean(f[4]), status: clean(f[5])})
 			}
 		}
 	}
 	return rows
+}
+
+// containerPort is the nth port of a target such as "5432/tcp" or "80-81/tcp".
+func containerPort(target string, n int) string {
+	first, _, _ := strings.Cut(strings.TrimSuffix(target, "/tcp"), "-")
+	p, err := strconv.Atoi(first)
+	if err != nil {
+		return ""
+	}
+	return strconv.Itoa(p + n)
 }
 
 var (
@@ -216,22 +228,30 @@ func projectName(cwd, home string) string {
 	return clean(filepath.Base(dir))
 }
 
-func (s *scanner) loadCwds(ps map[int]proc) {
-	fresh := map[string]string{}
+// loadOrigins finds the folder and the app of the processes not seen before.
+func (s *scanner) loadOrigins(ps map[int]proc) {
+	fresh, hosts := map[string]string{}, map[string]string{}
 	var missing []string
 	for pid, p := range ps {
 		id := strconv.Itoa(pid)
 		k := id + "|" + p.start
 		if v, ok := s.cwd[k]; ok {
-			fresh[k] = v
+			fresh[k], hosts[k] = v, s.host[k]
 		} else {
 			fresh[k] = ""
 			missing = append(missing, id)
 		}
 	}
-	s.cwd = fresh
+	s.cwd, s.host = fresh, hosts
 	if len(missing) == 0 {
 		return
+	}
+	if all, err := run(5*time.Second, "ps", "-axww", "-o", "pid=,ppid=,command="); err == nil {
+		parents := parseParents(all)
+		for _, id := range missing {
+			pid, _ := strconv.Atoi(id)
+			s.host[id+"|"+ps[pid].start] = hostApp(pid, parents)
+		}
 	}
 	// lsof exits 1 when it may not read some process; the rest is still valid.
 	out, _ := run(5*time.Second, "lsof", "-a", "-d", "cwd", "-p", strings.Join(missing, ","), "-Fpn")
@@ -284,7 +304,11 @@ func (s *scanner) scan(force bool) ([]row, error) {
 		out, _ = run(5*time.Second, "ps", "-ww", "-o", "pid=,pcpu=,rss=,lstart=,command=", "-p", strings.Join(pids, ","))
 		ps = parsePs(out)
 	}
-	s.loadCwds(ps)
+	s.loadOrigins(ps)
+	for pid, p := range ps {
+		p.host = s.host[strconv.Itoa(pid)+"|"+p.start]
+		ps[pid] = p
+	}
 	<-dockerDone
 	return merge(rows, ps, s.docker, s.cwd), nil
 }
@@ -296,6 +320,15 @@ func merge(rows []row, ps map[int]proc, docker []row, cwds map[string]string) []
 		published[d.port] = true
 	}
 	all := append([]row(nil), docker...)
+	dockerApp := ""
+	for _, p := range ps {
+		if engineRe.MatchString(p.cmd) && p.host != "" {
+			dockerApp = p.host
+		}
+	}
+	for i := range all {
+		all[i].host = dockerApp
+	}
 	for _, r := range rows {
 		p := ps[r.pid]
 		r.engine = engineRe.MatchString(p.cmd)
@@ -305,9 +338,13 @@ func merge(rows []row, ps map[int]proc, docker []row, cwds map[string]string) []
 		}
 		r.cpu, r.mem, r.start, r.cmd = p.cpu, p.mem, p.start, p.cmd
 		r.cwd = cwds[strconv.Itoa(r.pid)+"|"+p.start]
+		r.host = p.host
 		r.kind, r.app = "?", "?"
 		if p.cmd != "" {
 			r.kind, r.app = identify(p.cmd, r.cwd, home)
+			if via, name, target := tunnel(p.cmd, r.port); via != "" {
+				r.via, r.kind, r.app, r.target = via, via, name, target
+			}
 		}
 		all = append(all, r)
 	}

@@ -24,12 +24,14 @@ const help = `loca - servicios locales por puerto
 
 Teclas: flechas o j/k mover, / filtrar, x parar, K forzar, r reiniciar (docker),
         l logs (docker), o abrir en navegador, i info, q salir
-        c en vela, a efectos, b ahorro de batería
+        g ir a la app, c en vela, a efectos, b ahorro de batería, m ratón
+
+Ratón: clic elige, rueda mueve, y cada tecla del pie es un botón.
 `
 
 const (
 	enter = "\x1b[?1049h\x1b[?25l"
-	leave = "\x1b[0m\x1b[?25h\x1b[?1049l"
+	leave = mouseOff + "\x1b[0m\x1b[?25h\x1b[?1049l"
 )
 
 type ui struct {
@@ -54,13 +56,20 @@ type ui struct {
 	awake     *exec.Cmd // caffeinate while it runs
 	tick      *time.Ticker
 	scanned   time.Time
+	zones     []zone
+	infoTop   int  // first line shown of a service sheet
+	infoMore  bool // the sheet does not fit
+	mouseOn   bool
+	mx, my    int
+	asked     time.Time // when the pending question was shown
+	history   map[string][]float64
 	scan      *scanner
 	events    chan func()
 	keys      chan string
 }
 
 func main() {
-	u := &ui{scan: &scanner{}, events: make(chan func(), 16), keys: make(chan string, 64), tone: muted,
+	u := &ui{scan: &scanner{}, events: make(chan func(), 16), keys: make(chan string, 64), tone: muted, mouseOn: true, history: map[string][]float64{},
 		fx: effects{on: true, trail: map[string]time.Time{}, born: map[string]time.Time{}}}
 	awake, eco := false, false
 	for _, arg := range os.Args[1:] {
@@ -103,6 +112,7 @@ func main() {
 	if eco {
 		u.setEco(true)
 	}
+	u.mouseMode()
 	u.loop()
 }
 
@@ -140,14 +150,17 @@ func (u *ui) resize() {
 
 func (u *ui) loop() {
 	go func() {
-		buf := make([]byte, 256)
+		buf := make([]byte, 1024)
+		pending := ""
 		for {
 			n, err := os.Stdin.Read(buf)
 			if err != nil {
 				u.keys <- "\x03"
 				return
 			}
-			for _, k := range splitKeys(string(buf[:n])) {
+			var keys []string
+			keys, pending = splitKeys(pending + string(buf[:n]))
+			for _, k := range keys {
 				u.keys <- k
 			}
 		}
@@ -185,8 +198,8 @@ func (u *ui) loop() {
 	}
 }
 
-func splitKeys(s string) []string {
-	var keys []string
+// splitKeys separates keys and mouse reports; an unfinished report is returned to join the next read.
+func splitKeys(s string) (keys []string, rest string) {
 	for s != "" {
 		n := 1
 		if len(s) >= 3 && s[0] == 0x1b && (s[1] == '[' || s[1] == 'O') {
@@ -194,13 +207,16 @@ func splitKeys(s string) []string {
 			for n < len(s) && (s[n-1] < '@' || s[n-1] > '~') {
 				n++
 			}
+			if last := s[n-1]; last < '@' || last > '~' {
+				return keys, s
+			}
 		} else {
 			_, n = utf8.DecodeRuneInString(s)
 		}
 		keys = append(keys, s[:n])
 		s = s[n:]
 	}
-	return keys
+	return keys, ""
 }
 
 func (u *ui) refresh(force bool) {
@@ -221,6 +237,7 @@ func (u *ui) refresh(force bool) {
 					rows = []row{}
 				}
 				u.markBorn(rows)
+				u.remember(rows)
 				u.rows, u.dockerErr, u.scanned = rows, dockerErr, time.Now()
 			}
 			if u.pending {
@@ -251,6 +268,9 @@ func (u *ui) move(rows []row, d int) {
 	if len(rows) == 0 {
 		return
 	}
+	if d != 0 {
+		u.fx.picked = time.Now()
+	}
 	if d != 0 && u.animated() {
 		u.fx.trail[rows[u.idx].key()] = time.Now()
 	}
@@ -273,6 +293,10 @@ func (u *ui) key(k string) {
 		u.quit = true
 		return
 	}
+	if isMouse(k) {
+		u.mouse(k)
+		return
+	}
 	if u.confirm != nil {
 		f := u.confirm
 		u.confirm = nil
@@ -283,7 +307,19 @@ func (u *ui) key(k string) {
 		return
 	}
 	if u.info != nil {
+		switch k {
+		case "j", "\x1b[B", "\x1bOB":
+			u.infoTop++
+			return
+		case "k", "\x1b[A", "\x1bOA":
+			u.infoTop--
+			return
+		}
+		r := *u.info
 		u.info = nil
+		if k == "o" || k == "g" {
+			u.open(r, k)
+		}
 		return
 	}
 	rows := u.visible()
@@ -333,6 +369,16 @@ func (u *ui) key(k string) {
 		return
 	case "b":
 		u.setEco(!u.eco)
+		u.mouseMode()
+		return
+	case "m":
+		u.mouseOn = !u.mouseOn
+		u.mouseMode()
+		if u.mouseOn {
+			u.say(text, "Ratón listo: clic para elegir, rueda para moverte.")
+		} else {
+			u.say(text, "Ratón suelto: ya puedes seleccionar y copiar texto.")
+		}
 		return
 	case "\x1b":
 		u.filter = ""
@@ -359,15 +405,35 @@ func (u *ui) key(k string) {
 			return
 		}
 		u.logs(r)
-	case "o":
-		if err := exec.Command("open", url(r)).Run(); err != nil {
-			u.say(danger, "No se pudo abrir el navegador: "+err.Error())
-		} else {
-			u.say(text, "Abierto "+url(r)+" en el navegador.")
-		}
+	case "o", "g":
+		u.open(r, k)
 	case "i", "\r", "\n":
 		u.showInfo(r)
 	}
+}
+
+// open shows the service in the browser ("o") or brings its app to the front ("g").
+func (u *ui) open(r row, k string) {
+	args, name := []string{url(r)}, url(r)
+	if k == "g" {
+		if r.host == "" {
+			u.say(warning, r.app+" no tiene ninguna app que abrir.")
+			return
+		}
+		args, name = []string{"-a", r.host}, appName(r.host)
+	}
+	u.busy++
+	u.say(muted, "Abriendo "+name+"…")
+	go func() {
+		_, err := run(10*time.Second, "open", args...)
+		u.events <- func() {
+			u.busy--
+			u.say(text, "Abierto "+name+".")
+			if err != nil {
+				u.say(danger, "No se pudo abrir "+name+": "+err.Error())
+			}
+		}
+	}()
 }
 
 func url(r row) string {
@@ -404,6 +470,7 @@ func (u *ui) ask(r row, a action) {
 		label = "puertos "
 	}
 	u.say(a.tone, a.question+" "+r.app+"? Libera "+label+strings.Join(ports, ", "))
+	u.asked = time.Now()
 	u.confirm = func() {
 		u.busy++
 		u.say(muted, a.doing+" "+r.app+"…")
@@ -465,6 +532,9 @@ func (u *ui) logs(r row) {
 	err := c.Start()
 	if err == nil {
 		k := <-u.keys
+		for isMouse(k) { // the release of the click that opened the logs
+			k = <-u.keys
+		}
 		c.Process.Kill()
 		c.Wait()
 		u.quit = k == "\x03"
@@ -472,17 +542,18 @@ func (u *ui) logs(r row) {
 		u.say(danger, "No se pudieron abrir los logs: "+err.Error())
 	}
 	fmt.Print(enter)
+	u.mouseMode()
 	u.resize()
 }
 
 func (u *ui) showInfo(r row) {
-	u.info, u.stats = &r, r.cpu+" cpu, "+r.mem
+	u.infoTop, u.info, u.stats = 0, &r, r.cpu+" de CPU, "+r.mem
 	if r.cid == "" {
 		return
 	}
 	u.stats = "midiendo…"
 	go func() {
-		out, err := run(10*time.Second, "docker", "stats", "--no-stream", "--format", "{{.CPUPerc}} cpu, {{.MemUsage}}", r.cid)
+		out, err := run(10*time.Second, "docker", "stats", "--no-stream", "--format", "{{.CPUPerc}} de CPU, {{.MemUsage}}", r.cid)
 		if err != nil {
 			out = "no disponible"
 		}

@@ -125,9 +125,11 @@ Verde de fósforo sobre negro de tubo, con dos colores de alarma. Los valores so
 
 La unidad es la celda de la terminal. La pantalla tiene cinco zonas fijas de arriba abajo: cabecera, línea vacía, contenido, línea de estado y pie de teclas. El margen izquierdo es de una celda.
 
-El contenido se divide en tres grupos, siempre en este orden: Contenedores, Procesos, Apps y sistema. Una línea vacía separa cada grupo del anterior. Dentro de cada grupo, los servicios van por número de puerto.
+Desde 100 columnas, la tabla comparte pantalla con el panel del servicio elegido, que ocupa dos quintos del ancho (64 celdas como máximo), separados por una traza vertical. Por debajo, el panel se abre a pantalla completa con «i».
 
-Las columnas son puerto, servicio, tipo, alcance, PID y detalle. Los números de puerto se alinean a la derecha. La columna de servicio se ajusta al nombre más largo, con un máximo de 32 celdas. Cuando falta ancho, el detalle desaparece si le quedan menos de 16 celdas; por debajo de 65 columnas desaparecen también tipo y PID. Puerto, servicio y alcance permanecen.
+El contenido se divide en cuatro grupos, siempre en este orden: Contenedores, Túneles, Procesos, Apps y sistema. Los vacíos no aparecen y cada título lleva su cuenta. Una línea vacía separa cada grupo del anterior. Dentro de cada grupo, los servicios van por número de puerto.
+
+Puerto, servicio y alcance están siempre. Si hay sitio se añaden, por este orden, destino, tipo y después CPU y memoria junto al panel, o PID y detalle sin él. Los números de puerto se alinean a la derecha. La columna de servicio se ajusta al nombre más largo, con un máximo de 32 celdas. El destino solo aparece si algún puerto se reenvía, y el detalle si le quedan al menos 16 celdas.
 
 El texto que no cabe se corta con «…». Si la lista no entra en pantalla, se desplaza para mantener visible la selección y la línea de estado muestra la posición, por ejemplo «4 de 15».
 
@@ -136,24 +138,25 @@ El texto que no cabe se corta con «…». Si la lista no entra en pantalla, se 
 
 ## Elevation & Depth
 
-No hay sombras, capas ni ventanas superpuestas. La profundidad es luz: más brillo significa más importancia, y la única superficie distinta del fondo es la banda de la selección, además de la insignia. La ficha de información sustituye a la tabla en lugar de flotar sobre ella.
+No hay sombras, capas ni ventanas superpuestas. La profundidad es luz: más brillo significa más importancia, y la única superficie distinta del fondo es la banda de la selección, además de la insignia. El panel del servicio se coloca al lado de la tabla o la sustituye, pero nunca flota sobre ella.
 
 ### Named Rules
 **The Solo Luz Rule.** Nada flota. Si algo necesita destacar, brilla más; si necesita espacio, ocupa la pantalla.
 
 ## Shapes
 
-Todo es rectangular y encaja en la rejilla de celdas. La única línea dibujada es la traza horizontal fina («─») que sigue al título de cada grupo. No hay marcos ni esquinas.
+Todo es rectangular y encaja en la rejilla de celdas. Las líneas dibujadas son tres: la traza horizontal («─») tras cada título, la vertical («│») entre tabla y panel, y el cable del recorrido. No hay marcos ni esquinas.
 
 ## Components
 
-Los controles son de teclado y con chispa: una tecla, una acción, y personalidad en los textos de estado. Hoy esos textos son sobrios («postgres parado.»); al escribir mensajes nuevos se admite más carácter, siempre que se entienda qué ha pasado y qué hacer. No existe ratón, así que no hay estado al pasar el puntero: la selección hace de foco.
+Los controles son directos y con chispa: una tecla, una acción, el mismo resultado con un clic, y personalidad en los textos de estado. Hoy esos textos son sobrios («postgres parado.»); al escribir mensajes nuevos se admite más carácter, siempre que se entienda qué ha pasado y qué hacer. Todo lo que se puede pulsar con el ratón tiene tecla; el ratón nunca es la única vía.
 
 ### Insignia y cabecera
 - **Style:** «loca» en negrita, negro sobre Verde fósforo, con una celda a cada lado.
 - **Contenido:** número de puertos y de contenedores. Si hay puertos expuestos, su cuenta aparece en ámbar. Si Docker falla, lo dice en rojo.
 
 ### Filas de servicio
+- **Hover:** el texto sube un paso de brillo, sin banda, para no confundirse con la selección.
 - **Default:** puerto y nombre encendidos, resto en reposo. En Apps y sistema, puerto y nombre bajan a Verde fósforo normal.
 - **Selected:** banda Barrido a todo el ancho y texto encendido en negrita.
 - **Alcance:** «local» en reposo o «red» en ámbar. El ámbar se mantiene también en la fila seleccionada, y la palabra lleva el significado sin depender del color.
@@ -162,6 +165,7 @@ Los controles son de teclado y con chispa: una tecla, una acción, y personalida
 - **Style:** nombre en Verde fósforo seguido de la traza hasta el borde derecho.
 
 ### Pie de teclas
+- **Hover:** cada tecla es un botón; bajo el puntero recibe la banda Barrido.
 - **Style:** tecla encendida en negrita y acción en reposo, con dos celdas entre pares.
 - **State:** muestra solo lo aplicable y, si falta ancho, «q salir» es lo último que se pierde. Reiniciar y logs aparecen solo en contenedores; parar y forzar no aparecen en el motor de Docker.
 
@@ -187,8 +191,20 @@ Los controles son de teclado y con chispa: una tecla, una acción, y personalida
 - **Style:** pregunta en la línea de estado con el nombre del servicio y todos los puertos que se liberan. Ámbar para parar y reiniciar, rojo en negrita para forzar.
 - **State:** el pie cambia a «s confirmar» y «otra tecla cancelar». Cancelar es siempre la opción por defecto.
 
-### Ficha de información
-- **Style:** pantalla completa, nombre encendido arriba y pares de etiqueta y valor, con etiquetas de 13 celdas. Los valores largos continúan en la línea siguiente, alineados.
+### Panel del servicio
+- **Style:** nombre encendido arriba y cuatro secciones con traza: Recorrido, Abrir, Consumo y Ficha. Etiquetas de 10 celdas; los valores largos continúan alineados en la línea siguiente.
+- **Abrir:** cada destino es un botón con su tecla delante: la web y la app dueña del proceso.
+- **Consumo:** en procesos, trazo de las últimas lecturas de CPU en dos líneas. No se dibuja si todo es cero ni en modo ahorro.
+- **State:** si no cabe, pierde las líneas vacías; a pantalla completa, además, se desplaza.
+
+### Recorrido del puerto
+Es la firma de loca: el camino de una conexión, de la dirección en este Mac a quien responde.
+- **Reenvío:** cable grueso («┃») en Verde fósforo, con la herramienta que reenvía y el destino.
+- **Directo:** cable fino («│») en Traza, con «directo, sin reenvío».
+- **Expuesto:** la dirección de origen va en ámbar con «abierto a la red».
+- **Motion:** al elegir un servicio, una luz baja una vez por el cable en 450 ms.
+
+**The Destino Honesto Rule.** Si el destino no se puede conocer, se dice «destino no visible». Nunca se supone.
 
 ## Do's and Don'ts
 
@@ -196,8 +212,9 @@ Los controles son de teclado y con chispa: una tecla, una acción, y personalida
 - **Do** usar los colores definidos en `view.go`, con índice fijo de 256 colores.
 - **Do** acompañar cada color de estado con una palabra: «red», «Bloqueado», «Docker no responde».
 - **Do** pedir confirmación antes de parar, forzar o reiniciar, nombrando el servicio y sus puertos.
+- **Do** ignorar los clics de los 500 ms siguientes a una pregunta: un doble clic no puede confirmar una parada.
 - **Do** poner el carácter en la voz de los mensajes y en el brillo.
-- **Do** comprobar cada pantalla nueva a 20, 40, 80 y 160 columnas: ninguna línea desborda y la selección siempre se ve.
+- **Do** comprobar cada pantalla nueva a 20, 40, 80, 100 y 160 columnas: ninguna línea desborda y la selección siempre se ve.
 
 ### Don't:
 - **Don't** retrasar una tecla para enseñar un efecto, ni crear efectos que el modo ahorro no apague.
