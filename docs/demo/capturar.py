@@ -110,7 +110,14 @@ def a_html(pantalla):
                     c = c[4:] if c[0] == "2" else c[2:]
         elif not trozo.startswith("\x1b"):
             for i, l in enumerate(trozo.split("\n")):
-                out += "\n" * (i > 0) + (f'<span style="{estilo}width:{len(l)}ch">{html.escape(l)}</span>' if l else "")
+                if l and not l.strip("▀"):  # medio bloque: las terminales lo dibujan exacto, las fuentes no
+                    fg, fondo = re.search(r"(?<![-\w])color:([^;]+)", estilo)[1], re.search(r"background:([^;]+)", estilo)[1]
+                    out += f'<span style="width:{len(l)}ch;background:linear-gradient({fg} 50%,{fondo} 50%)"> </span>'
+                    continue
+                out += "\n" * (i > 0) + "".join(
+                    # Las líneas en negrita cambian de ancho en el navegador; en una terminal, no.
+                    f'<span style="{estilo}{"font-weight:400;" if "\u2500" <= t[0] <= "\u25ff" else ""}width:{len(t)}ch">{html.escape(t)}</span>'
+                    for t in re.findall("[\u2500-\u25ff]+|[^\u2500-\u25ff]+", l))
     return out
 
 
@@ -161,7 +168,7 @@ def guardar(nombre, s, tubo=False, fija=False):
         lista = "".join(f"file '{d}/{i:04d}.png'\nduration {b - a[0]:.3f}\n" for i, (a, b) in enumerate(zip(utiles, finales)))
         (d / "lista").write_text(lista + f"file '{d}/{len(utiles) - 1:04d}.png'\n")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", d / "lista", "-fps_mode", "vfr", "-filter_complex",
-                        "scale=iw*3/4:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
+                        "scale=iw*3/4:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
                         IMG / f"{nombre}.gif"], check=True)
         # Imagen fija para quien pide menos movimiento.
         (IMG / f"{nombre}.png").write_bytes((d / f"{len(utiles) - 1:04d}.png").read_bytes())
@@ -200,6 +207,29 @@ def modos():
     guardar("modos", s)
 
 
+def fantasia():
+    s = Sesion(104, 31)
+    s.esperar(1.6)
+    s.sin_encendido()
+    s.clic("fantasía", 1.6)
+    s.clic("bastion", 1.1)
+    s.clic("tienda-web", 1.1)
+    s.clic("Bestiario", 1.5)
+    s.clic("tienda-api", 1.2)
+    s.clic("Sendas", 1.5)
+    s.clic("15432", 1.8)
+    guardar("fantasia", s)
+
+
+def vistas():
+    """Mapa y fichas en los dos modos."""
+    for nombre, args in (("mapa", ["--map"]), ("fichas", ["--cards"]), ("mapa-fantasia", ["--map", "--fantasy"]), ("fichas-fantasia", ["--cards", "--fantasy"])):
+        s = Sesion(104, 31, "--no-anim", *args)
+        s.esperar(1.6)
+        s.tecla("\x1b[C" * 4, 0.6)
+        guardar(nombre, s, fija=True)
+
+
 def estrecho():
     s = Sesion(80, 24, "--no-anim")
     s.esperar(1.8)
@@ -220,7 +250,7 @@ def recorridos():
         os.replace(f"{f}.tmp.png", f)
 
 
-ESCENAS = dict(panel=panel, parar=parar, modos=modos, estrecho=estrecho, recorridos=recorridos)
+ESCENAS = dict(panel=panel, parar=parar, modos=modos, fantasia=fantasia, vistas=vistas, estrecho=estrecho, recorridos=recorridos)
 if __name__ == "__main__":
     IMG.mkdir(exist_ok=True)
     for e in sys.argv[1:] or ESCENAS:
