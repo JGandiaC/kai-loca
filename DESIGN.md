@@ -23,7 +23,6 @@ typography:
 spacing:
   cell: "1ch"
   column-gap: "2ch"
-  hint-gap: "3ch"
 components:
   badge:
     backgroundColor: "{colors.fosforo}"
@@ -78,6 +77,7 @@ Es hacker con carácter: tiene actitud, admite guiños y no quiere parecer un pa
 - Un solo matiz verde en varios brillos; ámbar y rojo solo avisan.
 - Superficie plana: sin cajas, sin sombras, sin capas.
 - Una única fuente, la de la terminal; el peso y el brillo hacen la jerarquía.
+- El movimiento es luz que se apaga: aparece con un cambio y termina solo.
 - Todo se maneja con una tecla, y solo se ofrecen las que sirven en ese momento.
 
 ## Colors
@@ -162,8 +162,22 @@ Los controles son de teclado y con chispa: una tecla, una acción, y personalida
 - **Style:** nombre en Verde fósforo seguido de la traza hasta el borde derecho.
 
 ### Pie de teclas
-- **Style:** tecla encendida en negrita y acción en reposo, con tres celdas entre pares.
-- **State:** muestra solo lo aplicable. Reiniciar y logs aparecen solo en contenedores; parar y forzar no aparecen en el motor de Docker.
+- **Style:** tecla encendida en negrita y acción en reposo, con dos celdas entre pares.
+- **State:** muestra solo lo aplicable y, si falta ancho, «q salir» es lo último que se pierde. Reiniciar y logs aparecen solo en contenedores; parar y forzar no aparecen en el motor de Docker.
+
+### Interruptores de modo
+- **Style:** a la derecha de la cabecera: «c en vela», «a efectos» y «b ahorro».
+- **State:** encendido lleva banda Barrido y texto en negrita; apagado queda en reposo. Si no caben, se ocultan, pero las teclas siguen activas.
+
+### Efectos de fósforo
+- **Encendido:** una línea de barrido baja en 350 ms e ilumina la tabla al recibir los primeros datos.
+- **Persistencia:** la fila que pierde la selección se apaga en 220 ms.
+- **Servicio nuevo:** su fila aparece iluminada y se apaga en 1,5 s.
+- **Espera:** un haz recorre una línea durante la carga, y un indicador giratorio acompaña a las acciones en curso.
+- **Sin color real:** si la terminal no declara color de 24 bits, los apagados usan grises de la paleta de 256.
+- **Modo ahorro:** apaga todos los efectos y el refresco automático, y muestra la hora de los últimos datos.
+
+**The Reposo Absoluto Rule.** Sin cambios no hay movimiento. Todo efecto responde a un hecho y termina solo; nada parpadea ni gira de fondo.
 
 ### Filtro
 - **Style:** ocupa la cabecera: etiqueta en reposo, texto encendido, cursor de bloque «█» y cuenta de resultados.
@@ -186,6 +200,7 @@ Los controles son de teclado y con chispa: una tecla, una acción, y personalida
 - **Do** comprobar cada pantalla nueva a 20, 40, 80 y 160 columnas: ninguna línea desborda y la selección siempre se ve.
 
 ### Don't:
+- **Don't** retrasar una tecla para enseñar un efecto, ni crear efectos que el modo ahorro no apague.
 - **Don't** usar Traza para texto.
 - **Don't** añadir marcos, ventanas flotantes ni sombras.
 - **Don't** ofrecer en el pie una tecla que no funciona en la fila elegida.
