@@ -1,28 +1,39 @@
 # Cómo funciona loca
 
-loca no instala servicios ni guarda datos. Pregunta a las herramientas que ya trae macOS, cruza las respuestas y dibuja el resultado.
+loca no instala servicios ni guarda datos. Pregunta a lo que ya trae el sistema, cruza las respuestas y dibuja el resultado.
 
 ## De un puerto a un nombre
 
 ```mermaid
 flowchart TD
-    N["netstat<br>puertos y PID"] --> M{"¿Lo publica<br>Docker?"}
+    N["Sistema<br>puertos y PID"] --> M{"¿Lo publica<br>Docker?"}
     D["docker ps<br>contenedores"] --> M
     M -- sí --> C["Contenedor"]
-    M -- no --> P["ps<br>comando y consumo"]
+    M -- no --> P["Proceso<br>comando y consumo"]
     P --> T{"¿Es un túnel?"}
     T -- sí --> U["Túnel y destino"]
-    T -- no --> L["lsof<br>carpeta del proceso"]
+    T -- no --> L["Carpeta del proceso"]
     L --> R["Nombre del proyecto"]
 ```
 
-1. `netstat` lista los puertos TCP en escucha con su PID, también los de otros usuarios.
+1. El sistema lista los puertos TCP en escucha con su PID.
 2. `docker ps` dice qué contenedor publica cada puerto. En esos puertos, loca muestra el contenedor y oculta el proceso interno de Docker.
-3. `ps` aporta comando, CPU, memoria y hora de inicio.
+3. De cada proceso se leen comando, CPU, memoria y hora de inicio.
 4. Si el comando es un túnel conocido, loca lee en él el destino.
-5. `lsof` da la carpeta de cada proceso. El nombre sale de su repositorio git, por ejemplo `tienda/web`, o de la propia carpeta si no hay repositorio.
+5. Si no lo es, se mira la carpeta del proceso. El nombre sale de su repositorio git, por ejemplo `tienda/web`, o de la propia carpeta si no hay repositorio.
 
-Para `g`, loca sube de proceso padre en proceso padre hasta encontrar una app. Así, un `node` lanzado desde el editor abre el editor. No puede elegir la pestaña concreta.
+### De dónde sale cada dato
+
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| Puertos y PID | `netstat` | `/proc/net/tcp` y `/proc/*/fd` | `GetExtendedTcpTable` |
+| Comando y consumo | `ps` | `/proc/PID/stat` y `cmdline` | API de procesos |
+| Carpeta | `lsof` | `/proc/PID/cwd` | memoria de parámetros del proceso |
+| Contenedores | `docker ps` | `docker ps` | `docker ps` |
+
+En Linux, un puerto de otro usuario aparece como «de otro usuario», porque el sistema no deja ver quién lo tiene. En Windows, loca lee la carpeta de los parámetros del propio proceso; no lee nada más de su memoria. El código de cada sistema está en `platform_darwin.go`, `platform_linux.go` y `platform_windows.go`.
+
+Para `g`, que solo existe en macOS, loca sube de proceso padre en proceso padre hasta encontrar una app. Así, un `node` lanzado desde el editor abre el editor. No puede elegir la pestaña concreta.
 
 ### Qué túneles reconoce
 
@@ -50,14 +61,14 @@ sequenceDiagram
         loca->>S: docker stop
     else Proceso
         loca->>loca: ¿El PID sigue siendo el mismo proceso?
-        loca->>S: SIGTERM
+        loca->>S: Termina, por favor
         loca->>S: ¿Ha terminado? (hasta 3 s)
     end
     loca-->>Tú: Parado, o el motivo del fallo
 ```
 
 - La pregunta queda ligada al servicio que elegiste, aunque la lista cambie mientras respondes.
-- Antes de enviar la señal, loca compara la hora de inicio del proceso. Si macOS ha reutilizado el PID, no hace nada.
+- Antes de enviar la señal, loca compara la hora de inicio del proceso. Si el sistema ha reutilizado el PID, no hace nada.
 - Los clics del medio segundo posterior a la pregunta se ignoran.
 - Si el proceso sigue vivo a los 3 segundos, loca lo dice y sugiere `K`. Nunca fuerza por su cuenta.
 - Los nombres se limpian de caracteres de control antes de mostrarlos.

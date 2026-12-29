@@ -6,11 +6,11 @@
 
 web
 
-La superficie real es una interfaz de terminal para macOS. El valor `web` es el más cercano que admite el esquema.
+La superficie real es una interfaz de terminal para macOS, Linux y Windows. El valor `web` es el más cercano que admite el esquema.
 
 ## Users
 
-Desarrolladores en Mac. Conocen puertos, procesos y Docker, pero no loca. Tienen varios proyectos levantados a la vez y necesitan saber qué ocupa un puerto y liberarlo.
+Desarrolladores, sobre todo en Mac, y también en Linux y Windows. Conocen puertos, procesos y Docker, pero no loca. Tienen varios proyectos levantados a la vez y necesitan saber qué ocupa un puerto y liberarlo.
 
 ## Product Purpose
 
@@ -22,11 +22,13 @@ Identifica lo que hay detrás del puerto: el contenedor concreto en vez de «Doc
 
 ## Operating Context
 
-Se abre un momento desde la terminal, a menudo junto a un editor, y a veces se deja abierta para mantener el Mac despierto. Anchos habituales: 80 a 160 columnas.
+Se abre un momento desde la terminal, a menudo junto a un editor, y a veces se deja abierta para mantener el equipo despierto. Anchos habituales: 80 a 160 columnas.
 
 ## Capabilities and Constraints
 
-- Un binario de Go sin dependencias, solo para macOS y TCP.
+- Un binario de Go sin dependencias, para macOS, Linux y Windows. Solo TCP.
+- Abrir la app de un servicio solo existe en macOS. En Windows, los programas de consola no admiten un cierre limpio.
+- Licencia MIT.
 - Ligereza como requisito: sin trabajo en reposo y con un modo de ahorro de batería.
 - Teclado y ratón; todo lo que se hace con el ratón tiene tecla.
 - Tres vistas: lista, mapa de conexiones y fichas.

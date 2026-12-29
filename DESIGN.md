@@ -153,7 +153,7 @@ Desde 100 columnas, la tabla comparte pantalla con el panel del servicio elegido
 
 Hay tres vistas de los mismos servicios, y las tres comparten selección, panel y pie:
 - **Lista:** una línea por servicio, en columnas.
-- **Mapa:** una línea por conexión. Agrupa por origen, «Este Mac» y «La red», y los hilos solo doblan en ángulo recto.
+- **Mapa:** una línea por conexión. Agrupa por origen, «Este Mac» («Este PC» fuera de macOS) y «La red», y los hilos solo doblan en ángulo recto.
 - **Fichas:** cuadrícula de al menos 30 celdas por ficha. Lo del usuario ocupa más que lo de macOS: 3 líneas frente a 2, o 6 frente a 2 en fantasía.
 
 En lista y fichas, el contenido se divide en cuatro grupos, siempre en este orden: Contenedores, Túneles, Procesos, Apps y sistema. Los vacíos no aparecen y cada título lleva su cuenta. Una línea vacía separa cada grupo del anterior. Dentro de cada grupo, los servicios van por número de puerto.

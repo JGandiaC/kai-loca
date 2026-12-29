@@ -1,6 +1,8 @@
 # loca
 
-Qué app o contenedor ocupa cada puerto de tu Mac, a dónde lleva y cómo pararlo. En una terminal, con teclado o ratón.
+![loca: quién ocupa cada puerto, a dónde lleva y cómo pararlo](docs/img/banner.svg)
+
+Qué app o contenedor ocupa cada puerto de tu equipo, a dónde lleva y cómo pararlo. En una terminal, con teclado o ratón, para macOS, Linux y Windows.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/panel.png">
@@ -11,20 +13,42 @@ Qué app o contenedor ocupa cada puerto de tu Mac, a dónde lleva y cómo pararl
 
 ## Instalar
 
-Solo macOS. Requiere Go 1.21 o posterior.
+Requiere Go 1.21 o posterior.
+
+**macOS y Linux**
 
 ```sh
 git clone https://github.com/JGandiaC/kai-loca.git
 cd kai-loca
 go build -ldflags='-s -w' -o loca .
-ln -s "$PWD/loca" /usr/local/bin/loca
+sudo ln -s "$PWD/loca" /usr/local/bin/loca
 ```
 
-Es un solo binario sin dependencias. Al cerrarlo no deja nada en marcha.
+**Windows 10 o posterior**, en PowerShell y mejor con Windows Terminal
+
+```powershell
+git clone https://github.com/JGandiaC/kai-loca.git
+cd kai-loca
+go build -ldflags="-s -w" -o loca.exe .
+.\loca.exe
+```
+
+Es un solo binario sin dependencias. Al cerrarlo no deja nada en marcha. Para compilar desde otro sistema: `GOOS=windows GOARCH=amd64 go build -o loca.exe .`
+
+### Qué cambia en cada sistema
+
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| Ver puertos, contenedores y túneles | sí | sí | sí |
+| `x` parar un proceso | SIGTERM | SIGTERM | solo programas con ventana; el resto, con `K` |
+| `g` abrir la app del servicio | sí | no | no |
+| `c` en vela | `caffeinate` | `systemd-inhibit` | API de Windows |
+| `o` abrir la web | sí | con `xdg-open` | sí |
+| Procesos de otros usuarios | se ven; pararlos pide `sudo` | se ve el puerto; el resto pide `sudo` | se ve el nombre; el resto pide administrador |
 
 ## Saber quién ocupa un puerto
 
-La lista separa lo tuyo de lo que trae macOS: contenedores, túneles, procesos, y apps y sistema. Un `node` aparece con el nombre de su proyecto y un contenedor con el suyo, no como «Docker».
+La lista separa lo tuyo de lo que trae el sistema: contenedores, túneles, procesos, y apps y sistema. Un `node` aparece con el nombre de su proyecto y un contenedor con el suyo, no como «Docker».
 
 `ALCANCE` dice si el puerto solo escucha en este equipo (`local`) o también para otros (`red`, en ámbar).
 
@@ -45,7 +69,7 @@ Reconoce Docker, `ssh -L` y `-D`, `kubectl port-forward` y `socat`. Si un túnel
 | Vista | Para qué |
 |-------|----------|
 | **Lista** | encontrar un puerto y comparar servicios |
-| **Mapa** | ver todas las conexiones a la vez: qué solo alcanza este Mac, qué está abierto a la red y por dónde pasa cada una |
+| **Mapa** | ver todas las conexiones a la vez: qué solo alcanza tu equipo, qué está abierto a la red y por dónde pasa cada una |
 | **Fichas** | reconocer cada servicio de un vistazo, con su destino o su consumo |
 
 <img src="docs/img/mapa.png" alt="Vista de mapa: desde Este Mac y desde La red salen líneas hacia cada puerto, pasan por Docker, kubectl o ssh y llegan a quien responde">
@@ -92,12 +116,12 @@ Parar, forzar y reiniciar preguntan antes y nombran los puertos que se liberan. 
 
 | Tecla | Acción |
 |-------|--------|
-| `x` | parar: SIGTERM o `docker stop` |
-| `K` | forzar: SIGKILL o `docker kill` |
+| `x` | parar: pide al proceso que termine, o `docker stop` |
+| `K` | forzar: lo cierra sin más, o `docker kill` |
 | `r` | reiniciar el contenedor |
 | `l` | ver los logs del contenedor |
 | `o` | abrir en el navegador |
-| `g` | traer al frente la app del servicio, o la terminal o el editor desde el que se lanzó |
+| `g` | en macOS, traer al frente la app del servicio, o la terminal o el editor desde el que se lanzó |
 | `i` | ficha completa, con el consumo del contenedor |
 | `/` | filtrar por puerto, nombre, tipo o comando (`Esc` limpia) |
 | flechas, `j` `k` | mover la selección |
@@ -105,9 +129,9 @@ Parar, forzar y reiniciar preguntan antes y nombran los puertos que se liberan. 
 
 Con el ratón, un clic elige, la rueda mueve, y las teclas del pie, los modos y los enlaces del panel son botones.
 
-El motor de Docker no se puede parar desde aquí, porque detendría todos los contenedores. Para actuar sobre procesos de otros usuarios, usa `sudo loca`.
+El motor de Docker no se puede parar desde aquí, porque detendría todos los contenedores. Para actuar sobre procesos de otros usuarios, usa `sudo loca` o, en Windows, una terminal de administrador.
 
-## Mantener el Mac despierto o ahorrar batería
+## Mantener el equipo despierto o ahorrar batería
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/modos.png">
@@ -116,7 +140,7 @@ El motor de Docker no se puede parar desde aquí, porque detendría todos los co
 
 | Tecla | Al arrancar | Modo |
 |-------|-------------|------|
-| `c` | `--awake` | **En vela:** ejecuta `caffeinate -d -i -m -u -s` hasta que cierres loca |
+| `c` | `--awake` | **En vela:** el equipo no se duerme hasta que cierres loca. En macOS equivale a `caffeinate -d -i -m -u -s` |
 | `a` | `--no-anim` | **Efectos:** los enciende o apaga |
 | `b` | `--eco` | **Ahorro:** sin efectos ni refresco automático; los datos se actualizan al pulsar una tecla |
 | `t` | `--fantasy` | **Fantasía:** cambia de mundo |
@@ -142,4 +166,8 @@ loca --list | grep 5432
 - [Cómo funciona por dentro](docs/funcionamiento.md): de dónde salen los datos, seguridad y consumo.
 - [Sistema de diseño](DESIGN.md): colores, componentes y reglas de los efectos.
 
-Para desarrollar, `go test ./...` pasa las pruebas y `python3 docs/demo/capturar.py` regenera las imágenes. Las ramas siguen git flow: `main`, `develop` y `feature/*`.
+Para desarrollar, `go test ./...` pasa las pruebas, que GitHub repite en los tres sistemas. `python3 docs/demo/capturar.py` regenera las capturas y `python3 docs/demo/banner.py`, el banner. Las ramas siguen git flow: `main`, `develop` y `feature/*`.
+
+## Licencia
+
+[MIT](LICENSE). Puedes usarla, modificarla y distribuirla, también en productos comerciales, si conservas el aviso de copyright.
