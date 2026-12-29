@@ -13,6 +13,7 @@ const (
 	frameTime  = 40 * time.Millisecond
 	revealTime = 350 * time.Millisecond
 	trailTime  = 220 * time.Millisecond
+	routeTime  = 450 * time.Millisecond
 	bornTime   = 1500 * time.Millisecond
 	scanEvery  = 3 * time.Second
 	ecoStale   = 5 * time.Second
@@ -27,6 +28,7 @@ type effects struct {
 	reveal time.Time            // first data shown
 	trail  map[string]time.Time // rows the selection has just left
 	born   map[string]time.Time // services that have just appeared
+	picked time.Time            // last change of selection
 }
 
 func (u *ui) animated() bool { return u.fx.on && !u.eco }
@@ -44,7 +46,7 @@ func (u *ui) animating() bool {
 		}
 	}
 	return u.animated() && (u.loading() || u.busy > 0 || u.fx.now.Sub(u.fx.reveal) < revealTime ||
-		len(u.fx.trail) > 0 || len(u.fx.born) > 0)
+		u.fx.now.Sub(u.fx.picked) < routeTime || len(u.fx.trail) > 0 || len(u.fx.born) > 0)
 }
 
 // markBorn lights up the services that were not in the previous scan.
@@ -87,13 +89,13 @@ func (u *ui) glow(key string) string {
 }
 
 // beam draws the tube switching on: a bright line travels down, lighting the rows it passes.
-func (u *ui) beam(lines []string) []string {
+func (u *ui) beam(lines []string, w int) []string {
 	since := u.fx.now.Sub(u.fx.reveal)
 	if !u.animated() || since >= revealTime {
 		return lines
 	}
 	n := int(float64(len(lines)) * float64(since) / float64(revealTime))
-	return append(append([]string(nil), lines[:n]...), paint(text, bgSel, strings.Repeat(" ", u.w)))
+	return append(append([]string(nil), lines[:n]...), paint(text, bgSel, strings.Repeat(" ", w)))
 }
 
 func (u *ui) phase(step time.Duration, n int) int {
@@ -118,19 +120,44 @@ func (u *ui) statusText() string {
 	return " " + u.msg
 }
 
-// modes are the three switches in the header; active ones are lit.
-func (u *ui) modes() (string, int) {
-	out, n := "", 0
-	for _, m := range []struct {
+// remember keeps the last CPU readings of each process for its trace.
+func (u *ui) remember(rows []row) {
+	fresh := map[string][]float64{}
+	for _, r := range rows {
+		if v, err := strconv.ParseFloat(strings.TrimSuffix(r.cpu, "%"), 64); err == nil {
+			h := append(u.history[r.key()], v)
+			fresh[r.key()] = h[max(0, len(h)-60):]
+		}
+	}
+	u.history = fresh
+}
+
+// modes are the four switches in the header; active ones are lit.
+func (u *ui) modes(room int) (string, int) {
+	list := []struct {
 		key, name string
 		on        bool
-	}{{"c", "en vela", u.awake != nil}, {"a", "efectos", u.animated()}, {"b", "ahorro", u.eco}} {
+	}{{"c", "en vela", u.awake != nil}, {"a", "efectos", u.animated()}, {"b", "ahorro", u.eco}, {"m", "ratón", u.mouseOn}}
+	out, n := "", 0
+	for _, m := range list {
+		n += width(m.key) + width(m.name) + 3
+	}
+	if n > room {
+		return "", 0
+	}
+	x := u.w - n
+	for _, m := range list {
 		fgKey, fgName, back := strong, muted, bg
 		if m.on {
 			fgName, back = strong, bgSel
 		}
+		w := width(m.key) + width(m.name) + 3
+		if u.hover(x, 0, w) {
+			fgName = strong
+		}
+		u.zone(x, 0, w, m.key, "")
+		x += w
 		out += paint(fgKey, back, " "+m.key) + paint(fgName, back, " "+m.name+" ")
-		n += width(m.key) + width(m.name) + 3
 	}
 	return out, n
 }

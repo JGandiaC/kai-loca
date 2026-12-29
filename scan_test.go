@@ -68,7 +68,7 @@ func TestIdentify(t *testing.T) {
 }
 
 func TestSplitKeys(t *testing.T) {
-	if got := splitKeys("\x1b[A\x1b[3~jñ\x1b"); !reflect.DeepEqual(got, []string{"\x1b[A", "\x1b[3~", "j", "ñ", "\x1b"}) {
+	if got, _ := splitKeys("\x1b[A\x1b[3~jñ\x1b"); !reflect.DeepEqual(got, []string{"\x1b[A", "\x1b[3~", "j", "ñ", "\x1b"}) {
 		t.Fatalf("got %q", got)
 	}
 }
