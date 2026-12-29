@@ -38,6 +38,49 @@ Al elegir un servicio, el panel dibuja el recorrido de una conexión. Un cable g
 
 Reconoce Docker, `ssh -L` y `-D`, `kubectl port-forward` y `socat`. Si un túnel no declara el destino en su comando, loca lo dice en vez de suponerlo.
 
+## Elegir cómo verlo
+
+`v` cambia de vista, y `1` `2` `3` van directas a cada una. La selección se conserva.
+
+| Vista | Para qué |
+|-------|----------|
+| **Lista** | encontrar un puerto y comparar servicios |
+| **Mapa** | ver todas las conexiones a la vez: qué solo alcanza este Mac, qué está abierto a la red y por dónde pasa cada una |
+| **Fichas** | reconocer cada servicio de un vistazo, con su destino o su consumo |
+
+<img src="docs/img/mapa.png" alt="Vista de mapa: desde Este Mac y desde La red salen líneas hacia cada puerto, pasan por Docker, kubectl o ssh y llegan a quien responde">
+
+En fichas, las flechas se mueven también en horizontal.
+
+## Modo fantasía
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/fichas-fantasia.png">
+  <img src="docs/img/fantasia.gif" alt="Al pulsar fantasía, el panel verde se convierte en un códice púrpura y dorado donde cada servicio es una criatura en píxeles">
+</picture>
+
+`t` cambia entre el modo hacker y un bestiario. `loca --fantasy` arranca en él.
+
+| Criatura | Es | Porque |
+|----------|----|--------|
+| Tortuga | un contenedor | lleva la casa a cuestas |
+| Serpiente | un túnel | entra por un sitio y sale por otro |
+| Lobo | un proceso | anda despierto y por su cuenta |
+| Gigante dormido | una app o algo del sistema | mejor no despertarlo |
+
+Cambian las palabras, pero **las teclas son las mismas** y los puertos, nombres y destinos no se tocan. Antes de actuar, la pregunta dice siempre lo que ocurrirá: «¿Desterrar a tienda-correo? Se parará y liberará la puerta 8025».
+
+| Tecla | Hacker | Fantasía |
+|-------|--------|----------|
+| `x` | parar | desterrar |
+| `K` | forzar | fulminar |
+| `r` | reiniciar | renacer |
+| `l` | logs | susurros |
+| `o` | web | portal |
+| `g` | app | amo |
+| `i` | info | leyenda |
+| `/` | filtrar | rastrear |
+
 ## Parar, reiniciar y abrir
 
 <picture>
@@ -76,9 +119,11 @@ El motor de Docker no se puede parar desde aquí, porque detendría todos los co
 | `c` | `--awake` | **En vela:** ejecuta `caffeinate -d -i -m -u -s` hasta que cierres loca |
 | `a` | `--no-anim` | **Efectos:** los enciende o apaga |
 | `b` | `--eco` | **Ahorro:** sin efectos ni refresco automático; los datos se actualizan al pulsar una tecla |
+| `t` | `--fantasy` | **Fantasía:** cambia de mundo |
+| `v` | `--map`, `--cards` | **Vista:** lista, mapa o fichas |
 | `m` | | **Ratón:** suéltalo para seleccionar y copiar texto |
 
-Las opciones se pueden combinar, pero no se recuerdan entre sesiones. Para fijar una: `alias loca='loca --eco'`.
+Las opciones se pueden combinar, pero no se recuerdan entre sesiones. Para fijar una: `alias loca='loca --fantasy --cards'`.
 
 ## En ventanas pequeñas y en scripts
 

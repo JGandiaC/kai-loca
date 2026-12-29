@@ -10,6 +10,16 @@ colors:
   negro-tubo: "#080808"
   ambar-aviso: "#ffd75f"
   rojo-corte: "#ff8787"
+  purpura-codice: "#32113f"
+  purpura-hondo: "#22092d"
+  oro: "#f2c14e"
+  plata: "#d9d3e6"
+  marfil: "#fff6de"
+  malva: "#b6a0c7"
+  lapis: "#1f3f93"
+  filete: "#8a5aa0"
+  naranja-aviso: "#ffa264"
+  bermellon: "#ff8475"
 typography:
   title:
     fontFamily: "monospace"
@@ -67,11 +77,15 @@ components:
 
 ## Overview
 
+loca tiene dos mundos sobre una misma herramienta. El **modo hacker** es el principal y el que abre por defecto. El **modo fantasía** se activa con «t». Comparten vistas, posiciones, teclas y datos; cambian color, palabras e ilustración. Salvo donde se indica, este documento describe el modo hacker.
+
 **Creative North Star: "La terminal de fósforo"**
 
 loca es un tubo de fósforo verde puesto a trabajar. Sobre un negro casi absoluto, la información se ordena por cuánto brilla: lo que importa está encendido, lo secundario queda en reposo y la fila elegida se ilumina como una línea de barrido. La nostalgia está en la luz y en el color, nunca en estorbar la lectura.
 
 Es hacker con carácter: tiene actitud, admite guiños y no quiere parecer un panel corporativo. Esa actitud vive en el fósforo, en la insignia y en la voz de los mensajes. La tabla sigue siendo una herramienta: se lee de un vistazo y se maneja sin soltar el teclado.
+
+El modo fantasía es **un bestiario púrpura**: un códice de pergamino teñido, escrito en oro y plata, donde cada servicio es una criatura. Es de inmersión total: nombra de otro modo grupos, acciones y mensajes. Su límite es la verdad: puertos, nombres, destinos y consecuencias se dicen tal cual.
 
 **Key Characteristics:**
 - Un solo matiz verde en varios brillos; ámbar y rojo solo avisan.
@@ -82,7 +96,7 @@ Es hacker con carácter: tiene actitud, admite guiños y no quiere parecer un pa
 
 ## Colors
 
-Verde de fósforo sobre negro de tubo, con dos colores de alarma. Los valores son índices fijos de la paleta de 256 colores, definidos en `view.go`, para que el contraste no dependa del tema de la terminal.
+Verde de fósforo sobre negro de tubo, con dos colores de alarma. Los valores son índices fijos de la paleta de 256 colores, definidos en `theme.go`, para que el contraste no dependa del tema de la terminal.
 
 ### Primary
 - **Verde fósforo** (`fosforo`, índice 114): texto base, títulos de grupo, nombres de apps del sistema, mensajes de éxito y fondo de la insignia.
@@ -100,8 +114,18 @@ Verde de fósforo sobre negro de tubo, con dos colores de alarma. Los valores so
 - **Barrido** (`barrido`, índice 22): banda de la fila seleccionada.
 - **Traza** (`traza`, índice 28): línea que acompaña al título de grupo. No se usa para texto, porque no alcanza el contraste necesario.
 
+### Modo fantasía
+- **Púrpura de códice** (`purpura-codice`): fondo general. **Púrpura hondo** (`purpura-hondo`): panel y fichas.
+- **Oro** (`oro`, en negrita): títulos y todo lo que se puede pulsar.
+- **Plata** (`plata`), **Marfil** (`marfil`, en negrita) y **Malva** (`malva`): datos, nombres y texto secundario.
+- **Lápis** (`lapis`): banda de selección. **Filete** (`filete`): líneas; nunca texto.
+- **Naranja de aviso** (`naranja-aviso`) y **Bermellón** (`bermellon`): los mismos papeles que ámbar y rojo.
+- Cada color declara su equivalente en la paleta de 256 para terminales sin color de 24 bits. Los pigmentos de las criaturas viven aparte, en `theme.go`.
+
 ### Named Rules
-**The Un Solo Fósforo Rule.** La jerarquía se expresa con el brillo del verde. Un color nuevo solo entra si comunica un estado que ámbar y rojo no cubren.
+**The Oro Se Toca Rule.** En fantasía, el oro marca títulos y teclas; la plata, hechos. Un dato nunca va en oro, salvo el rótulo de la criatura.
+
+**The Un Solo Fósforo Rule.** En modo hacker, la jerarquía se expresa con el brillo del verde. Un color nuevo solo entra si comunica un estado que ámbar y rojo no cubren.
 
 **The Alarma Ganada Rule.** Ámbar significa atención y rojo significa corte o fallo. Ninguno se usa como adorno.
 
@@ -123,13 +147,18 @@ Verde de fósforo sobre negro de tubo, con dos colores de alarma. Los valores so
 
 ## Layout
 
-La unidad es la celda de la terminal. La pantalla tiene cinco zonas fijas de arriba abajo: cabecera, línea vacía, contenido, línea de estado y pie de teclas. El margen izquierdo es de una celda.
+La unidad es la celda de la terminal. La pantalla tiene cinco zonas fijas de arriba abajo: cabecera, pestañas, contenido, línea de estado y pie de teclas. Con 28 líneas o más, una línea vacía separa pestañas y contenido. El margen izquierdo es de una celda.
 
 Desde 100 columnas, la tabla comparte pantalla con el panel del servicio elegido, que ocupa dos quintos del ancho (64 celdas como máximo), separados por una traza vertical. Por debajo, el panel se abre a pantalla completa con «i».
 
-El contenido se divide en cuatro grupos, siempre en este orden: Contenedores, Túneles, Procesos, Apps y sistema. Los vacíos no aparecen y cada título lleva su cuenta. Una línea vacía separa cada grupo del anterior. Dentro de cada grupo, los servicios van por número de puerto.
+Hay tres vistas de los mismos servicios, y las tres comparten selección, panel y pie:
+- **Lista:** una línea por servicio, en columnas.
+- **Mapa:** una línea por conexión. Agrupa por origen, «Este Mac» y «La red», y los hilos solo doblan en ángulo recto.
+- **Fichas:** cuadrícula de al menos 30 celdas por ficha. Lo del usuario ocupa más que lo de macOS: 3 líneas frente a 2, o 6 frente a 2 en fantasía.
 
-Puerto, servicio y alcance están siempre. Si hay sitio se añaden, por este orden, destino, tipo y después CPU y memoria junto al panel, o PID y detalle sin él. Los números de puerto se alinean a la derecha. La columna de servicio se ajusta al nombre más largo, con un máximo de 32 celdas. El destino solo aparece si algún puerto se reenvía, y el detalle si le quedan al menos 16 celdas.
+En lista y fichas, el contenido se divide en cuatro grupos, siempre en este orden: Contenedores, Túneles, Procesos, Apps y sistema. Los vacíos no aparecen y cada título lleva su cuenta. Una línea vacía separa cada grupo del anterior. Dentro de cada grupo, los servicios van por número de puerto.
+
+En la lista, puerto, servicio y alcance están siempre. Si hay sitio se añaden, por este orden, destino, tipo y después CPU y memoria junto al panel, o PID y detalle sin él. Los números de puerto se alinean a la derecha. La columna de servicio se ajusta al nombre más largo, con un máximo de 32 celdas. El destino solo aparece si algún puerto se reenvía, y el detalle si le quedan al menos 16 celdas.
 
 El texto que no cabe se corta con «…». Si la lista no entra en pantalla, se desplaza para mantener visible la selección y la línea de estado muestra la posición, por ejemplo «4 de 15».
 
@@ -139,6 +168,8 @@ El texto que no cabe se corta con «…». Si la lista no entra en pantalla, se 
 ## Elevation & Depth
 
 No hay sombras, capas ni ventanas superpuestas. La profundidad es luz: más brillo significa más importancia, y la única superficie distinta del fondo es la banda de la selección, además de la insignia. El panel del servicio se coloca al lado de la tabla o la sustituye, pero nunca flota sobre ella.
+
+En modo fantasía el panel y las fichas usan un púrpura más hondo que el fondo. Es la única diferencia de superficie y tampoco hay sombras.
 
 ### Named Rules
 **The Solo Luz Rule.** Nada flota. Si algo necesita destacar, brilla más; si necesita espacio, ocupa la pantalla.
@@ -168,6 +199,25 @@ Los controles son directos y con chispa: una tecla, una acción, el mismo result
 - **Hover:** cada tecla es un botón; bajo el puntero recibe la banda Barrido.
 - **Style:** tecla encendida en negrita y acción en reposo, con dos celdas entre pares.
 - **State:** muestra solo lo aplicable y, si falta ancho, «q salir» es lo último que se pierde. Reiniciar y logs aparecen solo en contenedores; parar y forzar no aparecen en el motor de Docker.
+
+### Pestañas de vista
+- **Style:** segunda línea: «v» y los tres nombres; a la derecha, «t» con el mundo al que se cambia.
+- **State:** la activa lleva banda y negrita; bajo el puntero, el texto se enciende.
+
+### Fichas
+- **Style:** bloque sin marco. En hacker, puerto y nombre, tipo y alcance, y destino o consumo. En fantasía, la criatura a la izquierda y los mismos datos a la derecha.
+- **Selected:** la banda llena la ficha entera y el texto secundario sube de brillo para mantener el contraste.
+
+### Mapa
+- **Style:** origen, puerto, hilo y quien responde. Hilo grueso con el nombre de la herramienta si hay reenvío; fino si es directo.
+- **Motion:** al elegir, un punto de luz recorre el hilo una vez en 450 ms.
+
+### Criaturas (modo fantasía)
+- **Style:** píxeles dibujados a mano, 12 por 12, dos por celda. Contenedor, tortuga; túnel, serpiente; proceso, lobo; app o sistema, gigante dormido.
+- **Dónde:** en el panel y en las fichas del usuario. La lista y el mapa quedan limpios.
+- **Motion:** parpadean una vez al elegirlas. En reposo están quietas.
+
+**The Conjuro Literal Rule.** La acción puede llamarse «desterrar», pero su pregunta dice «Se parará y liberará la puerta 8025».
 
 ### Interruptores de modo
 - **Style:** a la derecha de la cabecera: «c en vela», «a efectos» y «b ahorro».
@@ -209,7 +259,7 @@ Es la firma de loca: el camino de una conexión, de la dirección en este Mac a 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** usar los colores definidos en `view.go`, con índice fijo de 256 colores.
+- **Do** usar los colores de `theme.go`, y escribir cada texto nuevo en las dos voces.
 - **Do** acompañar cada color de estado con una palabra: «red», «Bloqueado», «Docker no responde».
 - **Do** pedir confirmación antes de parar, forzar o reiniciar, nombrando el servicio y sus puertos.
 - **Do** ignorar los clics de los 500 ms siguientes a una pregunta: un doble clic no puede confirmar una parada.
@@ -218,7 +268,8 @@ Es la firma de loca: el camino de una conexión, de la dirección en este Mac a 
 
 ### Don't:
 - **Don't** retrasar una tecla para enseñar un efecto, ni crear efectos que el modo ahorro no apague.
-- **Don't** usar Traza para texto.
+- **Don't** cambiar una tecla o una posición entre modos.
+- **Don't** usar Traza ni Filete para texto.
 - **Don't** añadir marcos, ventanas flotantes ni sombras.
 - **Don't** ofrecer en el pie una tecla que no funciona en la fila elegida.
 - **Don't** mostrar rutas completas ni hashes de imagen en la tabla; su sitio es la ficha.

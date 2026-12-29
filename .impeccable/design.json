@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T15:18:44+00:00",
+  "generatedAt": "2026-12-29T15:40:44+00:00",
   "title": "Design System: loca",
   "extensions": {
     "colorMeta": {
@@ -123,6 +123,156 @@
           "oklch(84% 0.073 21)",
           "oklch(95% 0.044 21)"
         ]
+      },
+      "purpura-codice": {
+        "role": "neutral",
+        "displayName": "Púrpura de códice",
+        "canonical": "#32113f",
+        "tonalRamp": [
+          "oklch(15% 0.027 315)",
+          "oklch(26% 0.044 315)",
+          "oklch(38% 0.062 315)",
+          "oklch(49% 0.080 315)",
+          "oklch(61% 0.080 315)",
+          "oklch(72% 0.062 315)",
+          "oklch(84% 0.044 315)",
+          "oklch(95% 0.027 315)"
+        ]
+      },
+      "purpura-hondo": {
+        "role": "neutral",
+        "displayName": "Púrpura hondo",
+        "canonical": "#22092d",
+        "tonalRamp": [
+          "oklch(15% 0.022 314)",
+          "oklch(26% 0.036 314)",
+          "oklch(38% 0.051 314)",
+          "oklch(49% 0.065 314)",
+          "oklch(61% 0.065 314)",
+          "oklch(72% 0.051 314)",
+          "oklch(84% 0.036 314)",
+          "oklch(95% 0.022 314)"
+        ]
+      },
+      "oro": {
+        "role": "neutral",
+        "displayName": "Oro",
+        "canonical": "#f2c14e",
+        "tonalRamp": [
+          "oklch(15% 0.042 85)",
+          "oklch(26% 0.070 85)",
+          "oklch(38% 0.099 85)",
+          "oklch(49% 0.127 85)",
+          "oklch(61% 0.127 85)",
+          "oklch(72% 0.099 85)",
+          "oklch(84% 0.070 85)",
+          "oklch(95% 0.042 85)"
+        ]
+      },
+      "plata": {
+        "role": "neutral",
+        "displayName": "Plata",
+        "canonical": "#d9d3e6",
+        "tonalRamp": [
+          "oklch(15% 0.008 300)",
+          "oklch(26% 0.013 300)",
+          "oklch(38% 0.019 300)",
+          "oklch(49% 0.024 300)",
+          "oklch(61% 0.024 300)",
+          "oklch(72% 0.019 300)",
+          "oklch(84% 0.013 300)",
+          "oklch(95% 0.008 300)"
+        ]
+      },
+      "marfil": {
+        "role": "neutral",
+        "displayName": "Marfil",
+        "canonical": "#fff6de",
+        "tonalRamp": [
+          "oklch(15% 0.010 90)",
+          "oklch(26% 0.016 90)",
+          "oklch(38% 0.023 90)",
+          "oklch(49% 0.030 90)",
+          "oklch(61% 0.030 90)",
+          "oklch(72% 0.023 90)",
+          "oklch(84% 0.016 90)",
+          "oklch(95% 0.010 90)"
+        ]
+      },
+      "malva": {
+        "role": "neutral",
+        "displayName": "Malva",
+        "canonical": "#b6a0c7",
+        "tonalRamp": [
+          "oklch(15% 0.018 310)",
+          "oklch(26% 0.030 310)",
+          "oklch(38% 0.042 310)",
+          "oklch(49% 0.054 310)",
+          "oklch(61% 0.054 310)",
+          "oklch(72% 0.042 310)",
+          "oklch(84% 0.030 310)",
+          "oklch(95% 0.018 310)"
+        ]
+      },
+      "lapis": {
+        "role": "neutral",
+        "displayName": "Lápis",
+        "canonical": "#1f3f93",
+        "tonalRamp": [
+          "oklch(15% 0.043 265)",
+          "oklch(26% 0.072 265)",
+          "oklch(38% 0.101 265)",
+          "oklch(49% 0.129 265)",
+          "oklch(61% 0.129 265)",
+          "oklch(72% 0.101 265)",
+          "oklch(84% 0.072 265)",
+          "oklch(95% 0.043 265)"
+        ]
+      },
+      "filete": {
+        "role": "neutral",
+        "displayName": "Filete",
+        "canonical": "#8a5aa0",
+        "tonalRamp": [
+          "oklch(15% 0.035 315)",
+          "oklch(26% 0.059 315)",
+          "oklch(38% 0.082 315)",
+          "oklch(49% 0.106 315)",
+          "oklch(61% 0.106 315)",
+          "oklch(72% 0.082 315)",
+          "oklch(84% 0.059 315)",
+          "oklch(95% 0.035 315)"
+        ]
+      },
+      "naranja-aviso": {
+        "role": "neutral",
+        "displayName": "Naranja de aviso",
+        "canonical": "#ffa264",
+        "tonalRamp": [
+          "oklch(15% 0.041 53)",
+          "oklch(26% 0.068 53)",
+          "oklch(38% 0.095 53)",
+          "oklch(49% 0.122 53)",
+          "oklch(61% 0.122 53)",
+          "oklch(72% 0.095 53)",
+          "oklch(84% 0.068 53)",
+          "oklch(95% 0.041 53)"
+        ]
+      },
+      "bermellon": {
+        "role": "neutral",
+        "displayName": "Bermellón",
+        "canonical": "#ff8475",
+        "tonalRamp": [
+          "oklch(15% 0.046 28)",
+          "oklch(26% 0.076 28)",
+          "oklch(38% 0.107 28)",
+          "oklch(49% 0.137 28)",
+          "oklch(61% 0.137 28)",
+          "oklch(72% 0.107 28)",
+          "oklch(84% 0.076 28)",
+          "oklch(95% 0.046 28)"
+        ]
       }
     },
     "typographyMeta": {
@@ -211,6 +361,14 @@
       "css": ".ds-route{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-route b{color:#afffaf}.ds-route i{font-style:normal;color:#87d787}"
     },
     {
+      "name": "Ficha de fantasía",
+      "kind": "card",
+      "refersTo": "row-selected",
+      "description": "Servicio como criatura, en reposo y elegido.",
+      "html": "<div class=\"ds-f\"><b>tienda-db</b>\npuerta <b>5432</b>\ndocker\nen casa</div><div class=\"ds-f ds-f-on\"><b>bastion</b>\npuerta <b>15432</b>\nssh\nen casa</div>",
+      "css": ".ds-f{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;display:inline-block;width:22ch;padding:0 1ch;margin-right:1ch;background:#22092d;color:#b6a0c7}.ds-f b{color:#fff6de}.ds-f-on{background:#1f3f93;color:#d9d3e6}"
+    },
+    {
       "name": "Interruptores de modo",
       "kind": "custom",
       "refersTo": "row-selected",
@@ -245,7 +403,7 @@
   ],
   "narrative": {
     "northStar": "La terminal de fósforo",
-    "overview": "loca es un tubo de fósforo verde puesto a trabajar. Sobre un negro casi absoluto, la información se ordena por cuánto brilla: lo que importa está encendido, lo secundario queda en reposo y la fila elegida se ilumina como una línea de barrido. La nostalgia está en la luz y en el color, nunca en estorbar la lectura.\n\nEs hacker con carácter: tiene actitud, admite guiños y no quiere parecer un panel corporativo. Esa actitud vive en el fósforo, en la insignia y en la voz de los mensajes. La tabla sigue siendo una herramienta: se lee de un vistazo y se maneja sin soltar el teclado.",
+    "overview": "loca es un tubo de fósforo verde puesto a trabajar. Sobre un negro casi absoluto, la información se ordena por cuánto brilla: lo que importa está encendido, lo secundario queda en reposo y la fila elegida se ilumina como una línea de barrido. La nostalgia está en la luz y en el color, nunca en estorbar la lectura.\n\nEs hacker con carácter: tiene actitud, admite guiños y no quiere parecer un panel corporativo. Esa actitud vive en el fósforo, en la insignia y en la voz de los mensajes. La tabla sigue siendo una herramienta: se lee de un vistazo y se maneja sin soltar el teclado.\n\nEl modo fantasía es **un bestiario púrpura**: un códice de pergamino teñido, escrito en oro y plata, donde cada servicio es una criatura. Es de inmersión total: nombra de otro modo grupos, acciones y mensajes. Su límite es la verdad: puertos, nombres, destinos y consecuencias se dicen tal cual.",
     "keyCharacteristics": [
       "Un solo matiz verde en varios brillos; ámbar y rojo solo avisan.",
       "Superficie plana: sin cajas, sin sombras, sin capas.",
@@ -255,8 +413,13 @@
     ],
     "rules": [
       {
+        "name": "The Oro Se Toca Rule",
+        "body": "En fantasía, el oro marca títulos y teclas; la plata, hechos. Un dato nunca va en oro, salvo el rótulo de la criatura.",
+        "section": "colors"
+      },
+      {
         "name": "The Un Solo Fósforo Rule",
-        "body": "La jerarquía se expresa con el brillo del verde. Un color nuevo solo entra si comunica un estado que ámbar y rojo no cubren.",
+        "body": "En modo hacker, la jerarquía se expresa con el brillo del verde. Un color nuevo solo entra si comunica un estado que ámbar y rojo no cubren.",
         "section": "colors"
       },
       {
@@ -280,6 +443,11 @@
         "section": "elevation & depth"
       },
       {
+        "name": "The Conjuro Literal Rule",
+        "body": "La acción puede llamarse «desterrar», pero su pregunta dice «Se parará y liberará la puerta 8025».",
+        "section": "components"
+      },
+      {
         "name": "The Reposo Absoluto Rule",
         "body": "Sin cambios no hay movimiento. Todo efecto responde a un hecho y termina solo; nada parpadea ni gira de fondo.",
         "section": "components"
@@ -291,7 +459,7 @@
       }
     ],
     "dos": [
-      "**Do** usar los colores definidos en `view.go`, con índice fijo de 256 colores.",
+      "**Do** usar los colores de `theme.go`, y escribir cada texto nuevo en las dos voces.",
       "**Do** acompañar cada color de estado con una palabra: «red», «Bloqueado», «Docker no responde».",
       "**Do** pedir confirmación antes de parar, forzar o reiniciar, nombrando el servicio y sus puertos.",
       "**Do** ignorar los clics de los 500 ms siguientes a una pregunta: un doble clic no puede confirmar una parada.",
@@ -300,7 +468,8 @@
     ],
     "donts": [
       "**Don't** retrasar una tecla para enseñar un efecto, ni crear efectos que el modo ahorro no apague.",
-      "**Don't** usar Traza para texto.",
+      "**Don't** cambiar una tecla o una posición entre modos.",
+      "**Don't** usar Traza ni Filete para texto.",
       "**Don't** añadir marcos, ventanas flotantes ni sombras.",
       "**Don't** ofrecer en el pie una tecla que no funciona en la fila elegida.",
       "**Don't** mostrar rutas completas ni hashes de imagen en la tabla; su sitio es la ficha.",
