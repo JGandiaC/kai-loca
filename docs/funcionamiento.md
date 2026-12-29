@@ -5,7 +5,7 @@ loca no instala servicios ni guarda datos. Pregunta a las herramientas que ya tr
 ## De un puerto a un nombre
 
 ```mermaid
-flowchart LR
+flowchart TD
     N["netstat<br>puertos y PID"] --> M{"¿Lo publica<br>Docker?"}
     D["docker ps<br>contenedores"] --> M
     M -- sí --> C["Contenedor"]
