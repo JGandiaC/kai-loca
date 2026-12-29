@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T14:08:01+00:00",
+  "generatedAt": "2026-12-29T14:11:48+00:00",
   "title": "Design System: loca",
   "extensions": {
     "colorMeta": {
@@ -140,7 +140,23 @@
       }
     },
     "shadows": [],
-    "motion": [],
+    "motion": [
+      {
+        "name": "encendido",
+        "value": "350ms linear",
+        "purpose": "Barrido al recibir los primeros datos."
+      },
+      {
+        "name": "persistencia",
+        "value": "220ms linear",
+        "purpose": "Fila que pierde la selección."
+      },
+      {
+        "name": "servicio-nuevo",
+        "value": "1500ms linear",
+        "purpose": "Fila de un servicio que acaba de aparecer."
+      }
+    ],
     "breakpoints": [
       {
         "name": "con-tipo-y-pid",
@@ -178,8 +194,16 @@
       "kind": "nav",
       "refersTo": "key-hint",
       "description": "Acciones disponibles para la fila elegida.",
-      "html": "<div class=\"ds-keys\"> <b>x</b> parar   <b>K</b> forzar   <b>o</b> abrir   <b>i</b> info </div>",
+      "html": "<div class=\"ds-keys\"> <b>x</b> parar  <b>K</b> forzar  <b>o</b> abrir  <b>i</b> info </div>",
       "css": ".ds-keys{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-keys b{color:#afffaf}"
+    },
+    {
+      "name": "Interruptores de modo",
+      "kind": "custom",
+      "refersTo": "row-selected",
+      "description": "Modos de la cabecera; el activo se ilumina.",
+      "html": "<div class=\"ds-modes\"><span class=\"ds-on\"> <b>c</b> en vela </span> <b>a</b> efectos  <b>b</b> ahorro </div>",
+      "css": ".ds-modes{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-modes b{color:#afffaf}.ds-on{background:#005f00;color:#afffaf;font-weight:700}"
     },
     {
       "name": "Filtro",
@@ -194,7 +218,7 @@
       "kind": "custom",
       "refersTo": "confirm",
       "description": "Línea de estado antes de parar o reiniciar.",
-      "html": "<div class=\"ds-ask\"><span> ¿Parar shop-db? Libera puerto 5432</span>\n <b>s</b> confirmar   <b>otra tecla</b> cancelar </div>",
+      "html": "<div class=\"ds-ask\"><span> ¿Parar shop-db? Libera puerto 5432</span>\n <b>s</b> confirmar  <b>otra tecla</b> cancelar </div>",
       "css": ".ds-ask{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-ask span{color:#ffd75f}.ds-ask b{color:#afffaf}"
     },
     {
@@ -202,7 +226,7 @@
       "kind": "custom",
       "refersTo": "confirm-force",
       "description": "Línea de estado antes de forzar.",
-      "html": "<div class=\"ds-force\"><span> ¿Forzar el cierre de shop-db? Libera puerto 5432</span>\n <b>s</b> confirmar   <b>otra tecla</b> cancelar </div>",
+      "html": "<div class=\"ds-force\"><span> ¿Forzar el cierre de shop-db? Libera puerto 5432</span>\n <b>s</b> confirmar  <b>otra tecla</b> cancelar </div>",
       "css": ".ds-force{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-force span{color:#ff8787;font-weight:700}.ds-force b{color:#afffaf}"
     }
   ],
@@ -213,6 +237,7 @@
       "Un solo matiz verde en varios brillos; ámbar y rojo solo avisan.",
       "Superficie plana: sin cajas, sin sombras, sin capas.",
       "Una única fuente, la de la terminal; el peso y el brillo hacen la jerarquía.",
+      "El movimiento es luz que se apaga: aparece con un cambio y termina solo.",
       "Todo se maneja con una tecla, y solo se ofrecen las que sirven en ese momento."
     ],
     "rules": [
@@ -240,6 +265,11 @@
         "name": "The Solo Luz Rule",
         "body": "Nada flota. Si algo necesita destacar, brilla más; si necesita espacio, ocupa la pantalla.",
         "section": "elevation & depth"
+      },
+      {
+        "name": "The Reposo Absoluto Rule",
+        "body": "Sin cambios no hay movimiento. Todo efecto responde a un hecho y termina solo; nada parpadea ni gira de fondo.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -250,6 +280,7 @@
       "**Do** comprobar cada pantalla nueva a 20, 40, 80 y 160 columnas: ninguna línea desborda y la selección siempre se ve."
     ],
     "donts": [
+      "**Don't** retrasar una tecla para enseñar un efecto, ni crear efectos que el modo ahorro no apague.",
       "**Don't** usar Traza para texto.",
       "**Don't** añadir marcos, ventanas flotantes ni sombras.",
       "**Don't** ofrecer en el pie una tecla que no funciona en la fila elegida.",
