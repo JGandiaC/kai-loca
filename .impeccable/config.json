@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "window/index.html"
+        ],
+        "createdAt": "2026-12-29T19:32:52.957Z",
+        "reason": "Agent decided: the img is inside a <template>; window/app.js sets src to /art/<id> on every clone before it is inserted"
+      }
+    ]
+  }
+}
