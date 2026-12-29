@@ -94,7 +94,7 @@ En macOS, `caffeinate -d -i -m -u -s` impide que el equipo se duerma, pero no cu
 
 El coste está en preguntar, no en dibujar:
 
-- Los puertos se consultan cada 3 segundos; tras un minuto sin tocar el panel, cada 15. La ventana, cada 30 si está oculta. Docker, solo si cambian los puertos o una de cada cinco veces.
+- Los puertos se consultan cada 3 segundos; tras un minuto sin tocar el panel, cada 15. La ventana, cada 30 si está oculta. Los procesos, solo si cambian los puertos o una de cada tres veces; Docker, una de cada cinco.
 - La carpeta y la app de un proceso se buscan una vez, cuando aparece.
 - La pantalla solo se escribe si algo ha cambiado.
 - Los logs se leen solo mientras están abiertos. Se dibujan como mucho diez veces por segundo y se guardan las últimas 2000 líneas.
