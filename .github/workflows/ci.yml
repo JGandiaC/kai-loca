@@ -37,3 +37,15 @@ jobs:
         run: |
           ./loca.exe --shortcut
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a python .github/ventana.py; else python .github/ventana.py; fi
+      - name: Portable
+        run: |
+          python -m unittest discover -v portable
+          python portable/loca.py --list
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a python .github/ventana.py python portable/loca.py; else python .github/ventana.py python portable/loca.py; fi
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.8"
+        if: runner.os == 'Linux'
+      - name: Portable con el Python más antiguo admitido
+        if: runner.os == 'Linux'
+        run: python -m unittest discover portable

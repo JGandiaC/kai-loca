@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"net"
 	"os"
@@ -20,6 +21,17 @@ func TestMain(m *testing.M) {
 		}
 		fmt.Println(l.Addr().(*net.TCPAddr).Port)
 		l.Accept()
+	}
+	if to := os.Getenv("LOCA_WRITE_ART"); to != "" { // the drawings of the portable version
+		art := map[string][]byte{}
+		for g := range sprites {
+			for c := range coats[g] {
+				art[fmt.Sprintf("%d-%d.png", g, c)] = portrait(g, c, 1)
+			}
+		}
+		b, _ := json.MarshalIndent(art, "", " ")
+		os.WriteFile(to, append(b, '\n'), 0o644)
+		return
 	}
 	os.Exit(m.Run())
 }
