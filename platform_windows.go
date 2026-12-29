@@ -383,7 +383,7 @@ func quiet(c *exec.Cmd) { c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: no
 func detach(c *exec.Cmd) { quiet(c) }
 
 // openWindow uses Edge, which comes with Windows, or Chrome, without tabs or address bar.
-func openWindow(page string) (closed <-chan struct{}, err error) {
+func openWindow(page string, asked <-chan struct{}) (closed <-chan struct{}, err error) {
 	// Opened with a double click, loca is alone in its console: close it.
 	var pids [2]uint32
 	if n, _, _ := consoleProcesses.Call(uintptr(unsafe.Pointer(&pids[0])), 2); n == 1 {
@@ -395,7 +395,7 @@ func openWindow(page string) (closed <-chan struct{}, err error) {
 			if _, err := os.Stat(exe); dir == "" || err != nil {
 				continue
 			}
-			if opens(exec.Command(exe, "--app="+page, "--window-size=720,820", "--no-first-run", "--no-default-browser-check")) {
+			if opens(exec.Command(exe, "--app="+page, "--window-size=720,820", "--no-first-run", "--no-default-browser-check"), asked) {
 				return nil, nil
 			}
 		}

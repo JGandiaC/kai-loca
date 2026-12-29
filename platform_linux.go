@@ -209,12 +209,12 @@ func keepAwake() (*vigil, error) {
 }
 
 // openWindow asks a browser for a window without tabs or address bar; without one that can, any browser.
-func openWindow(page string) (closed <-chan struct{}, err error) {
+func openWindow(page string, asked <-chan struct{}) (closed <-chan struct{}, err error) {
 	for _, b := range []string{"chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "microsoft-edge", "brave-browser"} {
 		if exe, err := exec.LookPath(b); err == nil {
 			c := exec.Command(exe, "--app="+page, "--window-size=720,820", "--no-first-run", "--no-default-browser-check")
 			detach(c)
-			if opens(c) {
+			if opens(c, asked) {
 				return nil, nil
 			}
 		}

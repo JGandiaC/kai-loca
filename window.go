@@ -52,6 +52,8 @@ type window struct {
 	changed chan struct{}    // closed when state changes
 	viewers int
 	seen    bool
+	asked   chan struct{} // closed when a browser asks for the page
+	once    sync.Once
 	left    time.Time // when the last viewer went away
 	awake   *vigil
 	again   chan struct{} // asks for a scan now
@@ -67,7 +69,7 @@ func secret() string {
 
 func newWindow() *window {
 	return &window{ticket: secret(), token: secret(), things: map[string]thing{}, off: map[string]thing{},
-		changed: make(chan struct{}), left: time.Now(), again: make(chan struct{}, 1)}
+		changed: make(chan struct{}), asked: make(chan struct{}), left: time.Now(), again: make(chan struct{}, 1)}
 }
 
 var kinds = []struct {
@@ -218,7 +220,11 @@ func (w *window) handler() http.Handler {
 			rw.Write(b)
 		}
 	}
-	mux.HandleFunc("GET /{$}", file("index.html", "text/html"))
+	page := file("index.html", "text/html")
+	mux.HandleFunc("GET /{$}", func(rw http.ResponseWriter, r *http.Request) {
+		w.once.Do(func() { close(w.asked) })
+		page(rw, r)
+	})
 	mux.HandleFunc("GET /app.css", file("app.css", "text/css"))
 	mux.HandleFunc("GET /app.js", file("app.js", "text/javascript"))
 	mux.HandleFunc("GET /art/{name}", serveArt)
@@ -396,7 +402,7 @@ func runWindow() error {
 		}
 	}()
 
-	closed, err := openWindow("http://" + w.addr + "/#" + w.ticket)
+	closed, err := openWindow("http://"+w.addr+"/#"+w.ticket, w.asked)
 	if err != nil {
 		return err
 	}
@@ -412,19 +418,28 @@ func runWindow() error {
 	}
 }
 
-// opens starts a browser and tells whether it got going. One that is already open hands the page over
-// and ends well at once; one that cannot start ends badly, and another should be tried.
-func opens(c *exec.Cmd) bool {
+// opens starts a browser and tells whether it asked for the page. Being alive is not enough: one
+// without its sandbox can hang there with nothing to show, and another should be tried.
+func opens(c *exec.Cmd, asked <-chan struct{}) bool {
 	if c.Start() != nil {
 		return false
 	}
 	ended := make(chan error, 1)
 	go func() { ended <- c.Wait() }()
-	select {
-	case err := <-ended:
-		return err == nil
-	case <-time.After(2 * time.Second):
-		return true
+	limit := time.After(10 * time.Second)
+	for {
+		select {
+		case <-asked:
+			return true
+		case err := <-ended:
+			if err != nil {
+				return false
+			}
+			ended = nil // it handed the page over to the one already open
+		case <-limit:
+			c.Process.Kill()
+			return false
+		}
 	}
 }
 

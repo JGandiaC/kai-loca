@@ -88,7 +88,7 @@ func keepAwake() (*vigil, error) {
 var windowScript string
 
 // openWindow uses the scripting that comes with macOS to show the page in a window of its own.
-func openWindow(page string) (closed <-chan struct{}, err error) {
+func openWindow(page string, _ <-chan struct{}) (closed <-chan struct{}, err error) {
 	home, _, _ := strings.Cut(page, "#")
 	c := exec.Command("osascript", "-l", "JavaScript", "-", page, home+"art/0-0")
 	c.Stdin = strings.NewReader(windowScript)

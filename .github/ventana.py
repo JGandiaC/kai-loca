@@ -4,7 +4,7 @@ import os, re, subprocess, sys, time
 exe = os.path.abspath("loca.exe")
 p = subprocess.Popen([exe, "--window"])
 try:
-    for _ in range(20):
+    for _ in range(35):
         time.sleep(1)
         if p.poll() is not None:
             sys.exit(f"se ha cerrado sola: {p.returncode}")
