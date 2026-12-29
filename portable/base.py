@@ -11,7 +11,7 @@ https://github.com/JGandiaC/kai-loca  -  Licencia MIT
 import base64, hmac, http.server, json, os, platform, re, secrets, shutil, signal, subprocess, sys, threading, time
 import urllib.parse, webbrowser
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 # construir.py pone aquí la página, los dibujos y los guiones de macOS.
 FILES = {}
 
