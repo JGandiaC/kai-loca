@@ -227,6 +227,7 @@ Para quien no conoce la terminal. No es un tercer disfraz: es otra herramienta, 
 - **Imagen:** las mismas criaturas, como retrato que ayuda a distinguir cada cosa.
 - **Voz:** qué es y qué pasará, sin puertos, procesos ni siglas. Lo técnico, con reiniciar y el registro, vive en «Más opciones».
 - **Acciones:** botones de 44 px con un verbo. Apagar pregunta en la misma fila, con el foco en «No, dejarlo».
+- **Tamaño:** hasta 460 px de ancho o 420 de alto, solo nombre y botones de 34 px; por debajo de 330 desaparece el retrato. Mínimo, 240 por 180. Nada cambia de sitio al pasar el ratón.
 - **State:** apagado, en gris y con «Encender»; ocupado, atenuado; problema, en rojo y con el motivo.
 
 **The Sin Jerga Rule.** Si hay que saber informática para entender una frase de la ventana, la frase está mal.

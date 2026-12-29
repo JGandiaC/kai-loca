@@ -129,6 +129,8 @@ Para quien no sabe qué es un puerto, ni falta que le hace. `w` la abre desde el
 - Lo del sistema va aparte y no se puede apagar.
 - «Datos para quien te ayude» guarda el puerto y el PID, por si alguien los pide.
 
+Puedes encogerla hasta dejarla en una esquina: se queda solo con nombres y botones. Al agrandarla vuelven las explicaciones y «Más opciones». En macOS recuerda tamaño y posición.
+
 Sigue el modo claro u oscuro del equipo. Al cerrarla, loca termina.
 
 ## Parar, reiniciar y abrir

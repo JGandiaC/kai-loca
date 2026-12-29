@@ -148,6 +148,7 @@ function show({ things, awake, presence, machine, docker }) {
   $("#vigil").hidden = false;
   $("#vigil-name").textContent = `Que ${machine} no se duerma`;
   $("#awake").checked = awake;
+  $("#vigil small").classList.toggle("alert", /ausente/.test(presence));
   $("#presence").textContent = presence || "También sigues disponible en Teams. Gasta más batería.";
   first = false;
 }
