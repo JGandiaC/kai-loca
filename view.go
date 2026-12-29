@@ -399,7 +399,7 @@ func (u *ui) route(r row) []panelLine {
 	case r.via != "":
 		how, to = "reenvío por "+r.via, r.target
 	}
-	if r.via != "" && r.cid == "" && r.app != r.target {
+	if r.via != "" && r.cid == "" && !strings.HasPrefix(r.target, r.app) {
 		how += " vía " + r.app
 	}
 	// The light runs down the wire once each time a service is picked.
