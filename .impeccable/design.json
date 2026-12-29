@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T14:11:48+00:00",
+  "generatedAt": "2026-12-29T15:18:44+00:00",
   "title": "Design System: loca",
   "extensions": {
     "colorMeta": {
@@ -152,6 +152,11 @@
         "purpose": "Fila que pierde la selección."
       },
       {
+        "name": "recorrido",
+        "value": "450ms linear",
+        "purpose": "Luz que baja por el cable al elegir un servicio."
+      },
+      {
         "name": "servicio-nuevo",
         "value": "1500ms linear",
         "purpose": "Fila de un servicio que acaba de aparecer."
@@ -159,8 +164,8 @@
     ],
     "breakpoints": [
       {
-        "name": "con-tipo-y-pid",
-        "value": "65ch"
+        "name": "panel-lateral",
+        "value": "100ch"
       }
     ]
   },
@@ -195,7 +200,15 @@
       "refersTo": "key-hint",
       "description": "Acciones disponibles para la fila elegida.",
       "html": "<div class=\"ds-keys\"> <b>x</b> parar  <b>K</b> forzar  <b>o</b> abrir  <b>i</b> info </div>",
-      "css": ".ds-keys{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-keys b{color:#afffaf}"
+      "css": ".ds-keys{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-keys b{color:#afffaf}.ds-keys:hover{background:#005f00;color:#afffaf}"
+    },
+    {
+      "name": "Recorrido del puerto",
+      "kind": "custom",
+      "refersTo": "row-service",
+      "description": "Camino de una conexión hasta quien responde.",
+      "html": "<div class=\"ds-route\"> <b>127.0.0.1:5432</b>\n   <i>┃</i>  solo este Mac\n   <i>┃  reenvío de Docker</i>\n   <i>▼</i>\n <b>shop-db:5432</b> </div>",
+      "css": ".ds-route{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-route b{color:#afffaf}.ds-route i{font-style:normal;color:#87d787}"
     },
     {
       "name": "Interruptores de modo",
@@ -270,14 +283,20 @@
         "name": "The Reposo Absoluto Rule",
         "body": "Sin cambios no hay movimiento. Todo efecto responde a un hecho y termina solo; nada parpadea ni gira de fondo.",
         "section": "components"
+      },
+      {
+        "name": "The Destino Honesto Rule",
+        "body": "Si el destino no se puede conocer, se dice «destino no visible». Nunca se supone.",
+        "section": "components"
       }
     ],
     "dos": [
       "**Do** usar los colores definidos en `view.go`, con índice fijo de 256 colores.",
       "**Do** acompañar cada color de estado con una palabra: «red», «Bloqueado», «Docker no responde».",
       "**Do** pedir confirmación antes de parar, forzar o reiniciar, nombrando el servicio y sus puertos.",
+      "**Do** ignorar los clics de los 500 ms siguientes a una pregunta: un doble clic no puede confirmar una parada.",
       "**Do** poner el carácter en la voz de los mensajes y en el brillo.",
-      "**Do** comprobar cada pantalla nueva a 20, 40, 80 y 160 columnas: ninguna línea desborda y la selección siempre se ve."
+      "**Do** comprobar cada pantalla nueva a 20, 40, 80, 100 y 160 columnas: ninguna línea desborda y la selección siempre se ve."
     ],
     "donts": [
       "**Don't** retrasar una tecla para enseñar un efecto, ni crear efectos que el modo ahorro no apague.",

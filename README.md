@@ -23,7 +23,11 @@ ln -s "$PWD/loca" /usr/local/bin/loca
 
 Las tres últimas opciones se pueden combinar y también se cambian con una tecla dentro del panel. No se recuerdan entre sesiones.
 
-Los servicios salen en tres grupos: contenedores, procesos y apps del sistema. La columna `ALCANCE` indica si el puerto solo es accesible desde este equipo (`local`) o también desde otros (`red`).
+Los servicios salen en cuatro grupos: contenedores, túneles, procesos y apps del sistema. `DESTINO` indica a dónde reenvía el puerto, si lo hace: el puerto interno de un contenedor o el destino de un túnel `ssh`, `kubectl port-forward` o `socat`. Si el túnel no lo declara en su comando, aparece como `remoto`. La columna `ALCANCE` indica si el puerto solo es accesible desde este equipo (`local`) o también desde otros (`red`).
+
+Con 100 columnas o más, un panel lateral muestra el servicio elegido: recorrido del puerto, consumo, carpeta y comando. En ventanas más estrechas se abre con `i`.
+
+Con el ratón, un clic elige una fila, la rueda mueve la selección y las teclas del pie, los modos y los enlaces del panel funcionan como botones. Para seleccionar texto, pulsa `m`.
 
 | Tecla | Acción |
 |-------|--------|
@@ -34,10 +38,12 @@ Los servicios salen en tres grupos: contenedores, procesos y apps del sistema. L
 | `r` | reiniciar contenedor |
 | `l` | logs del contenedor |
 | `o` | abrir en el navegador |
+| `g` | traer al frente la app del servicio: la propia, o la terminal o el editor desde el que se lanzó |
 | `i` | información |
 | `c` | en vela: ejecuta `caffeinate -d -i -m -u -s` mientras `loca` siga abierto |
 | `a` | encender o apagar los efectos |
 | `b` | modo ahorro: sin efectos ni refresco automático; los datos se actualizan al pulsar una tecla |
+| `m` | activar o soltar el ratón |
 | `q` | salir |
 
 Parar, forzar y reiniciar piden confirmación. El motor de Docker no se puede parar desde aquí, porque detendría todos los contenedores.
