@@ -24,12 +24,8 @@ Teclas: flechas o j/k mover, / filtrar, x parar, K forzar, r reiniciar (docker),
 `
 
 const (
-	base   = "\x1b[0;32;40m"
-	bright = "\x1b[0;1;92;40m"
-	dim    = "\x1b[0;2;32;40m"
-	invert = "\x1b[0;30;42m"
-	enter  = "\x1b[?1049h\x1b[?25l"
-	leave  = "\x1b[0m\x1b[?25h\x1b[?1049l"
+	enter = "\x1b[?1049h\x1b[?25l"
+	leave = "\x1b[0m\x1b[?25h\x1b[?1049l"
 )
 
 type ui struct {
@@ -38,7 +34,7 @@ type ui struct {
 	idx, top  int
 	filter    string
 	filtering bool
-	msg       string
+	msg, tone string
 	dockerErr error
 	confirm   func()
 	info      *row
@@ -85,7 +81,7 @@ func main() {
 	}
 	defer restore()
 	fmt.Print(enter)
-	u := &ui{scan: &scanner{}, events: make(chan func(), 16), keys: make(chan string, 64), msg: "escaneando..."}
+	u := &ui{scan: &scanner{}, events: make(chan func(), 16), keys: make(chan string, 64), tone: muted}
 	u.loop()
 }
 
@@ -180,11 +176,8 @@ func (u *ui) refresh(force bool) {
 		dockerErr := u.scan.dockerErr
 		u.events <- func() {
 			u.scanning = false
-			if u.msg == "escaneando..." {
-				u.msg = ""
-			}
 			if err != nil {
-				u.msg = "error: " + err.Error()
+				u.say(danger, "No se pudieron leer los puertos: "+err.Error())
 			} else {
 				u.rows, u.dockerErr = rows, dockerErr
 			}
@@ -196,9 +189,11 @@ func (u *ui) refresh(force bool) {
 	}()
 }
 
+func (u *ui) say(tone, msg string) { u.tone, u.msg = tone, msg }
+
 func (u *ui) visible() []row {
 	if u.filter == "" {
-		return u.rows
+		return grouped(u.rows)
 	}
 	var out []row
 	for _, r := range u.rows {
@@ -207,7 +202,7 @@ func (u *ui) visible() []row {
 			out = append(out, r)
 		}
 	}
-	return out
+	return grouped(out)
 }
 
 func (u *ui) move(rows []row, d int) {
@@ -235,7 +230,8 @@ func (u *ui) key(k string) {
 	}
 	if u.confirm != nil {
 		f := u.confirm
-		u.confirm, u.msg = nil, "cancelado"
+		u.confirm = nil
+		u.say(muted, "Cancelado.")
 		if k == "s" || k == "y" {
 			f()
 		}
@@ -294,26 +290,26 @@ func (u *ui) key(k string) {
 	r := rows[u.idx]
 	switch k {
 	case "x":
-		u.ask(r, "parar", "stop")
+		u.ask(r, stop)
 	case "K":
-		u.ask(r, "FORZAR cierre de", "kill")
+		u.ask(r, kill)
 	case "r":
 		if r.cid == "" {
-			u.msg = "reiniciar: solo contenedores docker"
+			u.say(warning, "Reiniciar solo funciona con contenedores Docker.")
 			return
 		}
-		u.ask(r, "reiniciar", "restart")
+		u.ask(r, restart)
 	case "l":
 		if r.cid == "" {
-			u.msg = "logs: solo contenedores docker"
+			u.say(warning, "Los logs solo están disponibles en contenedores Docker.")
 			return
 		}
 		u.logs(r)
 	case "o":
 		if err := exec.Command("open", url(r)).Run(); err != nil {
-			u.msg = "no se pudo abrir: " + err.Error()
+			u.say(danger, "No se pudo abrir el navegador: "+err.Error())
 		} else {
-			u.msg = "abierto " + url(r)
+			u.say(text, "Abierto "+url(r)+" en el navegador.")
 		}
 	case "i", "\r", "\n":
 		u.showInfo(r)
@@ -329,10 +325,18 @@ func url(r row) string {
 	return "http://" + host + ":" + strconv.Itoa(r.port)
 }
 
+type action struct{ verb, question, doing, done, tone string }
+
+var (
+	stop    = action{"stop", "¿Parar", "Parando", "Parado", warning}
+	kill    = action{"kill", "¿Forzar el cierre de", "Forzando el cierre de", "Cierre forzado de", danger}
+	restart = action{"restart", "¿Reiniciar", "Reiniciando", "Reiniciado", warning}
+)
+
 // ask confirms against the row captured now, whatever the selection does meanwhile.
-func (u *ui) ask(r row, label, verb string) {
+func (u *ui) ask(r row, a action) {
 	if r.engine {
-		u.msg = "bloqueado: es el motor de Docker/VM y pararia todos los contenedores"
+		u.say(warning, "Bloqueado: es el motor de Docker o su VM, y pararlo detendría todos los contenedores.")
 		return
 	}
 	var ports []string
@@ -341,19 +345,19 @@ func (u *ui) ask(r row, label, verb string) {
 			ports = append(ports, strconv.Itoa(o.port))
 		}
 	}
-	id := "pid " + strconv.Itoa(r.pid)
-	if r.cid != "" {
-		id = "docker"
+	label := "puerto "
+	if len(ports) > 1 {
+		label = "puertos "
 	}
-	u.msg = fmt.Sprintf("%s %s (%s, puertos %s)? [s/N]", label, r.app, id, strings.Join(ports, " "))
+	u.say(a.tone, a.question+" "+r.app+"? Libera "+label+strings.Join(ports, ", "))
 	u.confirm = func() {
-		u.msg = label + " " + r.app + "..."
+		u.say(muted, a.doing+" "+r.app+"…")
 		go func() {
-			err := act(r, verb)
+			err := act(r, a.verb)
 			u.events <- func() {
-				u.msg = "ok: " + label + " " + r.app
+				u.say(text, a.done+" "+r.app+".")
 				if err != nil {
-					u.msg = "error: " + err.Error()
+					u.say(danger, r.app+": "+err.Error())
 				}
 				u.refresh(true)
 			}
@@ -409,7 +413,7 @@ func (u *ui) logs(r row) {
 		c.Wait()
 		u.quit = k == "\x03"
 	} else {
-		u.msg = "error: " + err.Error()
+		u.say(danger, "No se pudieron abrir los logs: "+err.Error())
 	}
 	fmt.Print(enter)
 	u.resize()
@@ -420,7 +424,7 @@ func (u *ui) showInfo(r row) {
 	if r.cid == "" {
 		return
 	}
-	u.stats = "midiendo..."
+	u.stats = "midiendo…"
 	go func() {
 		out, err := run(10*time.Second, "docker", "stats", "--no-stream", "--format", "{{.CPUPerc}} cpu, {{.MemUsage}}", r.cid)
 		if err != nil {
@@ -434,19 +438,7 @@ func (u *ui) showInfo(r row) {
 	}()
 }
 
-// fit pads or cuts s to exactly n columns.
-// shortcut: counts runes, wide glyphs (CJK, emoji) misalign; use a width table if that matters.
-func fit(s string, n int) string {
-	if n <= 0 {
-		return ""
-	}
-	r := []rune(s)
-	if len(r) > n {
-		return string(r[:n-1]) + "…"
-	}
-	return s + strings.Repeat(" ", n-len(r))
-}
-
+// line is the plain layout of --list.
 func line(r row, w int) string {
 	port, pid := strconv.Itoa(r.port), strconv.Itoa(r.pid)
 	if r.port == 0 {
@@ -460,81 +452,4 @@ func line(r row, w int) string {
 		cmd = rest
 	}
 	return fit(fmt.Sprintf(" %5s  %s %s %s %s %s", port, fit(r.kind, 11), fit(r.app, 28), fit(pid, 6), fit(r.bind, 15), cmd), w)
-}
-
-func (u *ui) draw() {
-	rows := u.visible()
-	u.sync(rows)
-	owners := map[string]bool{}
-	for _, r := range u.rows {
-		if r.cid != "" {
-			owners[r.cid] = true
-		}
-	}
-	head := fmt.Sprintf(" LOCA ▓▒░ %d puertos · %d contenedores", len(u.rows), len(owners))
-	if u.dockerErr != nil {
-		head += " · docker no responde"
-	}
-	if u.filtering || u.filter != "" {
-		head += "   /" + u.filter
-		if u.filtering {
-			head += "█"
-		}
-	}
-	out := []string{bright + fit(head, u.w)}
-	space := max(1, u.h-4)
-	if r := u.info; r != nil {
-		fields := [][2]string{{"app", r.app}, {"tipo", r.kind}, {"url", url(*r)}, {"bind", r.bind}, {"uso", u.stats}}
-		if r.cid != "" {
-			fields = append(fields, [2]string{"contenedor", r.cid}, [2]string{"imagen", r.cmd},
-				[2]string{"compose", r.project}, [2]string{"estado", r.status})
-		} else {
-			fields = append(fields, [2]string{"pid", strconv.Itoa(r.pid)}, [2]string{"inicio", r.start},
-				[2]string{"carpeta", clean(r.cwd)}, [2]string{"comando", r.cmd})
-		}
-		out = append(out, "")
-		for _, f := range fields {
-			v := []rune(f[1])
-			label := f[0]
-			for width := max(1, u.w-14); ; {
-				n := min(width, len(v))
-				out = append(out, dim+" "+fit(label, 12)+base+string(v[:n]))
-				v, label = v[n:], ""
-				if len(v) == 0 {
-					break
-				}
-			}
-		}
-		out = out[:min(len(out), space+2)]
-	} else {
-		out = append(out, dim+line(row{}, u.w))
-		u.top = max(0, min(u.top, len(rows)-space))
-		if u.idx < u.top {
-			u.top = u.idx
-		} else if u.idx >= u.top+space {
-			u.top = u.idx - space + 1
-		}
-		for i := u.top; i < min(len(rows), u.top+space); i++ {
-			color := base
-			if i == u.idx {
-				color = invert
-			} else if rows[i].cid != "" {
-				color = bright
-			}
-			out = append(out, color+line(rows[i], u.w))
-		}
-	}
-	for len(out) < u.h-2 {
-		out = append(out, "")
-	}
-	keys := " [x]parar [K]forzar [r]reiniciar [l]logs [o]abrir [i]info [/]filtrar [q]salir"
-	if u.info != nil {
-		keys = " cualquier tecla: volver"
-	}
-	out = append(out, bright+fit(" "+u.msg, u.w), dim+fit(keys, u.w))
-	frame := "\x1b[H" + strings.Join(out, base+"\x1b[K\r\n") + base + "\x1b[J"
-	if frame != u.last {
-		fmt.Print(frame)
-		u.last = frame
-	}
 }
