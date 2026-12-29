@@ -28,9 +28,67 @@ const startLayout = "Mon Jan 2 15:04:05 2006"
 var errDenied = errors.New("sin permisos; prueba " + map[bool]string{true: "a abrir la terminal como administrador", false: "con sudo loca"}[runtime.GOOS == "windows"])
 
 // vigil keeps the machine awake until stop; done closes if it ends by itself.
+// present tells, each time it changes, whether apps such as Teams see the person as active.
 type vigil struct {
-	stop func()
-	done <-chan struct{}
+	stop    func()
+	done    <-chan struct{}
+	present <-chan bool
+	over    chan struct{} // closed by end
+}
+
+func (v *vigil) end() {
+	v.stop()
+	close(v.over)
+}
+
+// presenceHint says what is missing to be seen as active.
+func presenceHint(app bool) string {
+	switch runtime.GOOS {
+	case "darwin":
+		who := "tu terminal"
+		if app {
+			who = "Loca"
+		}
+		return "Activa " + who + " en Ajustes > Privacidad y seguridad > Accesibilidad."
+	case "linux":
+		return "Hace falta xdotool y una sesión X11."
+	}
+	return "Windows no ha aceptado el movimiento del ratón."
+}
+
+const (
+	nudgeEvery = time.Minute
+	nudgeAfter = 2 * time.Minute // Teams waits five
+)
+
+// stayPresent nudges the pointer when there has been no input for a while, until stop closes.
+func stayPresent(stop <-chan struct{}, idle func() time.Duration, nudge func() bool) <-chan bool {
+	present := make(chan bool, 1)
+	go func() {
+		last := nudge()
+		present <- last
+		tick := time.NewTicker(nudgeEvery)
+		defer tick.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-tick.C:
+				if idle() < nudgeAfter {
+					continue
+				}
+				if ok := nudge(); ok != last {
+					last = ok
+					select {
+					case present <- ok:
+					case <-stop:
+						return
+					}
+				}
+			}
+		}
+	}()
+	return present
 }
 
 func thisMachine() string {

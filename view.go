@@ -282,6 +282,14 @@ func (u *ui) hints(rows []row) string {
 	switch {
 	case u.confirm != nil:
 		keys = []hint{{"s", "confirmar", "s"}, {"otra tecla", "cancelar", "n"}}
+	case u.log != nil:
+		add("r", pick("reiniciar", "renacer"))
+		add("k", "subir")
+		add("j", "bajar")
+		if u.log.up > 0 {
+			add("G", "al final")
+		}
+		keys = append(keys, hint{"q", "volver", "q"})
 	case u.info != nil:
 		add("o", pick("web", "portal"))
 		if u.info.host != "" {
@@ -615,6 +623,8 @@ func (u *ui) frame() []string {
 	draw := map[int]func([]row, int, int, int) []string{viewList: u.table, viewMap: u.routes, viewCards: u.grid}[u.view]
 	position := ""
 	switch {
+	case u.log != nil:
+		out = append(out, u.logLines(space)...)
 	case u.info != nil:
 		out = append(out, u.drawPanel(*u.info, 0, y, u.w, space)...)
 	case u.loading():
@@ -641,7 +651,7 @@ func (u *ui) frame() []string {
 	default:
 		out = append(out, draw(rows, y, u.w, space)...)
 	}
-	if u.info == nil && u.overflows(rows, space) {
+	if u.info == nil && u.log == nil && u.overflows(rows, space) {
 		position = fmt.Sprintf("%d de %d ", u.idx+1, len(rows))
 	}
 	if u.eco && !u.scanned.IsZero() && u.info == nil && u.confirm == nil {

@@ -18,7 +18,7 @@
   <p id="notice" role="status" hidden></p>
   <ul id="mine" aria-label="Tus programas"></ul>
   <label id="vigil" hidden>
-    <span><b id="vigil-name"></b><small>Mientras esta ventana siga abierta. Gasta más batería.</small></span>
+    <span><b id="vigil-name"></b><small>Mientras esta ventana siga abierta. <span id="presence">También sigues disponible en Teams. Gasta más batería.</span></small></span>
     <input id="awake" type="checkbox" role="switch">
   </label>
   <details id="system" hidden>
@@ -46,7 +46,15 @@
       <button class="yes" type="button"></button>
       <button class="no" type="button">No, dejarlo</button>
     </div>
-    <details class="tech"><summary>Datos para quien te ayude</summary><code></code></details>
+    <details class="tech">
+      <summary>Más opciones</summary>
+      <div class="box">
+        <button class="restart" type="button">Reiniciar</button>
+        <button class="log" type="button" aria-expanded="false">Ver registro</button>
+      </div>
+      <pre tabindex="0" aria-label="Registro" hidden></pre>
+      <p>Datos para quien te ayude: <code></code></p>
+    </details>
   </li>
 </template>
 </body>

@@ -81,6 +81,16 @@ function draw(t) {
     const problem = await act("start", t.id, li);
     notice(problem ? `No se ha podido encender ${t.name}: ${problem}` : `${t.name} vuelve a estar en marcha.`, !!problem);
   };
+  $(".box", li).hidden = !t.box || t.off;
+  if (t.off) closeLog(li);
+  $(".log", li).onclick = () => (li.log ? closeLog(li) : openLog(li, t.id));
+  $(".restart", li).onclick = () =>
+    ask(li, `¿Reiniciar ${t.name}? Dejará de responder unos segundos.`, "Sí, reiniciar", async () => {
+      notice(`Reiniciando ${t.name}…`);
+      const problem = await act("restart", t.id, li);
+      notice(problem ? `No se ha podido reiniciar ${t.name}: ${problem}` : `${t.name} se ha reiniciado.`, !!problem);
+      if (li.log) { closeLog(li); openLog(li, t.id); }
+    });
   $(".stop", li).onclick = () => {
     const back = t.art.startsWith("0-") ? "Podrás volver a encenderlo desde aquí." : "Para volver a usarlo tendrás que abrirlo como la primera vez.";
     ask(li, `¿Apagar ${t.name}? Lo que dependa de él dejará de funcionar. ${back}`, "Sí, apagar", () => stop(li, t, "stop"));
@@ -88,14 +98,44 @@ function draw(t) {
   return li;
 }
 
+function closeLog(li) {
+  li.log?.abort();
+  li.log = null;
+  $("pre", li).hidden = true;
+  $(".log", li).textContent = "Ver registro";
+  $(".log", li).setAttribute("aria-expanded", "false");
+}
+
+async function openLog(li, id) {
+  const stop = (li.log = new AbortController());
+  const pre = $("pre", li);
+  pre.textContent = "";
+  pre.hidden = false;
+  $(".log", li).textContent = "Ocultar registro";
+  $(".log", li).setAttribute("aria-expanded", "true");
+  try {
+    const r = await fetch(`/logs?id=${encodeURIComponent(id)}`, { headers: { "X-Loca": token }, signal: stop.signal });
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40;
+      pre.append(value);
+      while (pre.childNodes.length > 200) pre.firstChild.remove(); // each piece may bring many lines
+      if (atEnd) pre.scrollTop = pre.scrollHeight;
+    }
+    if (!pre.textContent) pre.textContent = "Todavía no ha escrito nada.";
+  } catch { /* closed */ }
+}
+
 // Moves only what changed, so focus and open questions survive.
 function place(list, things) {
   things.map(draw).forEach((li, i) => list.children[i] !== li && list.insertBefore(li, list.children[i] || null));
 }
 
-function show({ things, awake, machine, docker }) {
+function show({ things, awake, presence, machine, docker }) {
   const ids = new Set(things.map((t) => t.id));
-  for (const [id, li] of items) if (!ids.has(id)) { li.remove(); items.delete(id); }
+  for (const [id, li] of items) if (!ids.has(id)) { li.log?.abort(); li.remove(); items.delete(id); }
   const mine = things.filter((t) => t.mine), rest = things.filter((t) => !t.mine);
   const on = mine.filter((t) => !t.off).length;
   $("#title").textContent = on === 0 ? "No tienes nada en marcha" : on === 1 ? "Tienes una cosa en marcha" : `Tienes ${on} cosas en marcha`;
@@ -108,6 +148,7 @@ function show({ things, awake, machine, docker }) {
   $("#vigil").hidden = false;
   $("#vigil-name").textContent = `Que ${machine} no se duerma`;
   $("#awake").checked = awake;
+  $("#presence").textContent = presence || "También sigues disponible en Teams. Gasta más batería.";
   first = false;
 }
 
@@ -115,6 +156,8 @@ $("#awake").onchange = async () => {
   const problem = await act("awake", "");
   if (problem) { $("#awake").checked = false; notice(`No se ha podido: ${problem}`, true); }
 };
+
+document.onvisibilitychange = () => act(document.hidden ? "hide" : "show", "");
 
 async function live() {
   const r = await fetch("/live", { headers: { "X-Loca": token } });

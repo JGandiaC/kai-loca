@@ -124,6 +124,7 @@ Para quien no sabe qué es un puerto, ni falta que le hace. `w` la abre desde el
 
 - Dice qué es cada cosa con palabras normales: «Base de datos: guarda información para otros programas».
 - Solo tiene lo necesario: **Abrir**, **Apagar** y que el equipo no se duerma.
+- En «Más opciones», los contenedores se pueden **reiniciar** y **ver su registro** en directo, sin salir de la ventana.
 - Antes de apagar, explica qué pasará y si se podrá volver a encender. Los contenedores se encienden desde la misma ventana.
 - Lo del sistema va aparte y no se puede apagar.
 - «Datos para quien te ayude» guarda el puerto y el PID, por si alguien los pide.
@@ -144,7 +145,7 @@ Parar, forzar y reiniciar preguntan antes y nombran los puertos que se liberan. 
 | `x` | parar: pide al proceso que termine, o `docker stop` |
 | `K` | forzar: lo cierra sin más, o `docker kill` |
 | `r` | reiniciar el contenedor |
-| `l` | ver los logs del contenedor |
+| `l` | logs del contenedor en directo, dentro del panel: `j` `k` o la rueda para moverte, `G` para volver al final, `r` para reiniciar, `q` para volver |
 | `o` | abrir en el navegador |
 | `g` | en macOS, traer al frente la app del servicio, o la terminal o el editor desde el que se lanzó |
 | `i` | ficha completa, con el consumo del contenedor |
@@ -165,13 +166,25 @@ El motor de Docker no se puede parar desde aquí, porque detendría todos los co
 
 | Tecla | Al arrancar | Modo |
 |-------|-------------|------|
-| `c` | `--awake` | **En vela:** el equipo no se duerme hasta que cierres loca. En macOS equivale a `caffeinate -d -i -m -u -s` |
+| `c` | `--awake` | **En vela:** el equipo no se duerme y sigues disponible en Teams hasta que cierres loca |
 | `a` | `--no-anim` | **Efectos:** los enciende o apaga |
 | `b` | `--eco` | **Ahorro:** sin efectos ni refresco automático; los datos se actualizan al pulsar una tecla |
 | `t` | `--fantasy` | **Fantasía:** cambia de mundo |
 | `w` | `--window` | **Ventana sencilla:** se abre aparte |
 | `v` | `--map`, `--cards` | **Vista:** lista, mapa o fichas |
 | `m` | | **Ratón:** suéltalo para seleccionar y copiar texto |
+
+### En vela y Teams
+
+En vela hace dos cosas: el equipo no se duerme, y apps como Teams te siguen viendo disponible. Para lo segundo, tras dos minutos sin que toques nada, loca mueve el puntero un píxel y lo devuelve a su sitio. Si estás usando el equipo, no hace nada.
+
+loca comprueba si funciona y te lo dice al activarla:
+
+- **macOS** pide permiso la primera vez: Ajustes > Privacidad y seguridad > Accesibilidad. Actívalo para **Loca** si usas la ventana, o para tu **terminal** si usas el panel. Al volver a crear el icono hay que darlo otra vez.
+- **Windows** no pide nada.
+- **Linux** necesita `xdotool` y una sesión X11. En Wayland no es posible.
+
+Cerrar la tapa de un portátil o bloquear la pantalla sigue contando como ausencia. Antes de usarlo en un equipo de empresa, comprueba que sus normas lo permiten.
 
 Las opciones se pueden combinar, pero no se recuerdan entre sesiones. Para fijar una: `alias loca='loca --fantasy --cards'`.
 

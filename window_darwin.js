@@ -3,6 +3,7 @@ ObjC.import('WebKit');
 
 // A native window with a page inside; the script ends when it is closed.
 function run(argv) {
+  $.NSProcessInfo.processInfo.processName = 'Loca';
   const app = $.NSApplication.sharedApplication;
   app.setActivationPolicy($.NSApplicationActivationPolicyRegular);
   const icon = $.NSImage.alloc.initWithContentsOfURL($.NSURL.URLWithString(argv[1]));
@@ -28,8 +29,11 @@ function run(argv) {
   win.makeKeyAndOrderFront(null);
   app.activateIgnoringOtherApps(true);
   app.finishLaunching;
-  while (win.isVisible || win.isMiniaturized || app.isHidden) {
-    const event = app.nextEventMatchingMaskUntilDateInModeDequeue($.NSEventMaskAny, $.NSDate.dateWithTimeIntervalSinceNow(5), $.NSDefaultRunLoopMode, true);
+  // A window with no loca behind must not stay. The page cannot tell: macOS freezes the ones out of sight.
+  ObjC.bindFunction('getppid', ['int', []]);
+  const parent = $.getppid();
+  while ((win.isVisible || win.isMiniaturized || app.isHidden) && $.getppid() === parent) {
+    const event = app.nextEventMatchingMaskUntilDateInModeDequeue($.NSEventMaskAny, $.NSDate.dateWithTimeIntervalSinceNow(3), $.NSDefaultRunLoopMode, true);
     if (!event.isNil()) app.sendEvent(event);
   }
 }

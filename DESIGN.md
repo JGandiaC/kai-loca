@@ -225,7 +225,7 @@ Los controles son directos y con chispa: una tecla, una acción, el mismo result
 Para quien no conoce la terminal. No es un tercer disfraz: es otra herramienta, con menos cosas.
 - **Style:** letra del sistema a 17 px, banda verde (`#0b5d36`) con una frase que resume la situación, y una sola lista. Sigue el tema claro u oscuro del equipo.
 - **Imagen:** las mismas criaturas, como retrato que ayuda a distinguir cada cosa.
-- **Voz:** qué es y qué pasará, sin puertos, procesos ni siglas. Lo técnico vive en «Datos para quien te ayude».
+- **Voz:** qué es y qué pasará, sin puertos, procesos ni siglas. Lo técnico, con reiniciar y el registro, vive en «Más opciones».
 - **Acciones:** botones de 44 px con un verbo. Apagar pregunta en la misma fila, con el foco en «No, dejarlo».
 - **State:** apagado, en gris y con «Encender»; ocupado, atenuado; problema, en rojo y con el motivo.
 
@@ -252,6 +252,11 @@ Para quien no conoce la terminal. No es un tercer disfraz: es otra herramienta, 
 ### Confirmación
 - **Style:** pregunta en la línea de estado con el nombre del servicio y todos los puertos que se liberan. Ámbar para parar y reiniciar, rojo en negrita para forzar.
 - **State:** el pie cambia a «s confirmar» y «otra tecla cancelar». Cancelar es siempre la opción por defecto.
+
+### Logs
+- **Style:** ocupan el contenido del panel; cabecera, estado y pie se quedan. Rojo si la línea habla de un error, ámbar si es un aviso.
+- **State:** «en directo» sigue el final; al subir, «en pausa» y lo que lees no se mueve.
+- Ninguna acción de loca saca al usuario de loca.
 
 ### Panel del servicio
 - **Style:** nombre encendido arriba y cuatro secciones con traza: Recorrido, Abrir, Consumo y Ficha. Etiquetas de 10 celdas; los valores largos continúan alineados en la línea siguiente.

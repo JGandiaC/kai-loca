@@ -56,6 +56,19 @@ docker)
 		printf 'b2c3d4e5f6a1\ttienda-cache\tredis:7\t127.0.0.1:6379->6379/tcp\ttienda\tUp 3 hours\n'
 		[ -e "$s/correo-parado" ] || printf 'c3d4e5f6a1b2\ttienda-correo\tmailpit:v1\t127.0.0.1:8025->8025/tcp\ttienda\tUp 3 hours\n'
 		;;
+	restart) sleep 1.2 ;;
+	logs)
+		n=0
+		while [ $n -lt 9 ]; do
+			echo "09:12:0$n [db] checkpoint complete: wrote $((n * 37 + 12)) buffers"
+			n=$((n + 1))
+		done
+		echo "09:12:09 [db] WARNING: could not open statistics file, using defaults"
+		while sleep 0.7; do
+			n=$((n + 1))
+			echo "09:12:$n [db] connection received: host=172.18.0.$((n % 5 + 2)) port=$((40000 + n * 13))"
+		done
+		;;
 	stop)
 		sleep 1.2
 		touch "$s/correo-parado"

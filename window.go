@@ -13,11 +13,13 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -38,6 +40,7 @@ type thing struct {
 	Off    bool   `json:"off"`    // switched off from here, and can come back
 	URL    string `json:"url"`
 	Tech   string `json:"tech"`
+	Box    bool   `json:"box"` // a container: it can be restarted and has a log
 	Art    string `json:"art"`
 	row    row
 }
@@ -45,18 +48,22 @@ type thing struct {
 type window struct {
 	addr, ticket, token string
 
-	mu      sync.Mutex
-	things  map[string]thing
-	off     map[string]thing // containers stopped from the window
-	state   []byte           // last message for the page
-	changed chan struct{}    // closed when state changes
-	viewers int
-	seen    bool
-	asked   chan struct{} // closed when a browser asks for the page
-	once    sync.Once
-	left    time.Time // when the last viewer went away
-	awake   *vigil
-	again   chan struct{} // asks for a scan now
+	mu       sync.Mutex
+	things   map[string]thing
+	off      map[string]thing // containers stopped from the window
+	state    []byte           // last message for the page
+	changed  chan struct{}    // closed when state changes
+	viewers  int
+	seen     bool
+	asked    chan struct{} // closed when a browser asks for the page
+	once     sync.Once
+	left     time.Time // when the last viewer went away
+	awake    *vigil
+	presence string  // what the person should know about being seen as active
+	hidden   bool    // nobody is looking: look less often
+	shown    []thing // last list sent
+	docker   error
+	again    chan struct{} // asks for a scan now
 }
 
 func secret() string {
@@ -132,7 +139,7 @@ func plain(rows []row) []thing {
 		at[id] = len(list)
 		what, web := describe(r)
 		t := thing{ID: id, Name: r.app, What: what, Shared: exposed(r), Mine: group(r) != 3,
-			Art: fmt.Sprintf("%d-%d", group(r), seed(r.app)%len(coats[group(r)])), row: r}
+			Art: fmt.Sprintf("%d-%d", group(r), seed(r.app)%len(coats[group(r)])), Box: r.cid != "", row: r}
 		t.Stop = t.Mine && (r.cid != "" || r.pid > 1 && r.start != "")
 		if web && t.Mine {
 			t.URL = url(r)
@@ -175,7 +182,8 @@ func (w *window) send(list []thing, dockerErr error) {
 	if list == nil {
 		list = []thing{}
 	}
-	b, _ := json.Marshal(map[string]any{"things": list, "awake": w.awake != nil, "machine": theMachine(), "docker": dockerErr == nil})
+	w.shown, w.docker = list, dockerErr
+	b, _ := json.Marshal(map[string]any{"things": list, "awake": w.awake != nil, "presence": w.presence, "machine": theMachine(), "docker": dockerErr == nil})
 	if string(b) != string(w.state) {
 		w.state = b
 		close(w.changed)
@@ -195,9 +203,18 @@ func (w *window) watch(ctx context.Context) {
 			return
 		case <-w.again:
 			force = true
-		case <-time.After(scanEvery):
+		case <-time.After(w.pace()):
 		}
 	}
+}
+
+func (w *window) pace() time.Duration {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.hidden {
+		return 30 * time.Second
+	}
+	return scanEvery
 }
 
 func (w *window) rescan() {
@@ -244,6 +261,7 @@ func (w *window) handler() http.Handler {
 	})
 	mux.HandleFunc("GET /live", w.guarded(w.live))
 	mux.HandleFunc("POST /do/{verb}", w.guarded(w.do))
+	mux.HandleFunc("GET /logs", w.guarded(w.logs))
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		if origin := r.Header.Get("Origin"); r.Host != w.addr || origin != "" && origin != "http://"+w.addr {
 			http.Error(rw, "", http.StatusForbidden)
@@ -310,6 +328,15 @@ func (w *window) do(rw http.ResponseWriter, r *http.Request) {
 	w.mu.Unlock()
 	var err error
 	switch verb := r.PathValue("verb"); {
+	case verb == "hide" || verb == "show":
+		w.mu.Lock()
+		w.hidden = verb == "hide"
+		w.mu.Unlock()
+		if verb == "hide" {
+			return
+		}
+	case verb == "restart" && running && t.row.cid != "":
+		err = act(t.row, verb)
 	case verb == "awake":
 		err = w.toggleAwake()
 	case verb == "start" && wasOff:
@@ -341,12 +368,30 @@ func (w *window) do(rw http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// logs streams the log of a container as plain text until the page stops reading.
+func (w *window) logs(rw http.ResponseWriter, r *http.Request) {
+	w.mu.Lock()
+	t, ok := w.things[r.URL.Query().Get("id")]
+	w.mu.Unlock()
+	if !ok || t.row.cid == "" {
+		http.NotFound(rw, r)
+		return
+	}
+	flush, _ := rw.(http.Flusher)
+	rw.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	flush.Flush()
+	followLogs(r.Context(), t.row.cid, time.Time{}, func(lines []string) {
+		rw.Write([]byte(strings.Join(lines, "\n") + "\n"))
+		flush.Flush()
+	})
+}
+
 func (w *window) toggleAwake() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.awake != nil {
-		w.awake.stop()
-		w.awake = nil
+		w.awake.end()
+		w.awake, w.presence = nil, ""
 		return nil
 	}
 	v, err := keepAwake()
@@ -354,17 +399,33 @@ func (w *window) toggleAwake() error {
 		return err
 	}
 	w.awake = v
-	if v.done != nil {
-		go func() {
-			<-v.done
-			w.mu.Lock()
-			if w.awake == v {
-				w.awake = nil
+	go func() {
+		for {
+			select {
+			case ok := <-v.present:
+				w.mu.Lock()
+				if w.awake == v {
+					w.presence = "Teams te verá disponible."
+					if !ok {
+						w.presence = "Teams puede verte ausente. " + presenceHint(true)
+					}
+					w.send(w.shown, w.docker)
+				}
+				w.mu.Unlock()
+			case <-v.done:
+				w.mu.Lock()
+				if w.awake == v {
+					v.end()
+					w.awake, w.presence = nil, ""
+				}
+				w.mu.Unlock()
+				w.rescan()
+				return
+			case <-v.over:
+				return
 			}
-			w.mu.Unlock()
-			w.rescan()
-		}()
-	}
+		}
+	}()
 	return nil
 }
 
@@ -398,17 +459,22 @@ func runWindow() error {
 		w.mu.Lock()
 		defer w.mu.Unlock()
 		if w.awake != nil {
-			w.awake.stop()
+			w.awake.end()
 		}
 	}()
 
-	closed, err := openWindow("http://"+w.addr+"/#"+w.ticket, w.asked)
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	closed, shut, err := openWindow("http://"+w.addr+"/#"+w.ticket, w.asked)
 	if err != nil {
 		return err
 	}
+	defer shut()
 	for {
 		select {
 		case <-closed:
+			return nil
+		case <-stop:
 			return nil
 		case <-time.After(2 * time.Second):
 			if w.abandoned() {

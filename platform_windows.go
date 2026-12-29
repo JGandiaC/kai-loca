@@ -23,6 +23,7 @@ var (
 	kernel32 = syscall.NewLazyDLL("kernel32.dll")
 	ntdll    = syscall.NewLazyDLL("ntdll.dll")
 	iphlpapi = syscall.NewLazyDLL("iphlpapi.dll")
+	user32   = syscall.NewLazyDLL("user32.dll")
 
 	getTCPTable       = iphlpapi.NewProc("GetExtendedTcpTable")
 	queryProcess      = ntdll.NewProc("NtQueryInformationProcess")
@@ -33,6 +34,9 @@ var (
 	screenBufferInfo  = kernel32.NewProc("GetConsoleScreenBufferInfo")
 	consoleProcesses  = kernel32.NewProc("GetConsoleProcessList")
 	freeConsole       = kernel32.NewProc("FreeConsole")
+	tickCount         = kernel32.NewProc("GetTickCount")
+	lastInput         = user32.NewProc("GetLastInputInfo")
+	sendInput         = user32.NewProc("SendInput")
 	setExecutionState = kernel32.NewProc("SetThreadExecutionState")
 )
 
@@ -317,7 +321,34 @@ func keepAwake() (*vigil, error) {
 	if err := <-result; err != nil {
 		return nil, err
 	}
-	return &vigil{func() { close(stop) }, nil}, nil
+	return &vigil{func() { close(stop) }, nil, stayPresent(stop, idleTime, nudge), make(chan struct{})}, nil
+}
+
+// idleTime is how long the person has not touched the keyboard or the mouse.
+func idleTime() time.Duration {
+	info := struct{ size, tick uint32 }{size: 8}
+	if ok, _, _ := lastInput.Call(uintptr(unsafe.Pointer(&info))); ok == 0 {
+		return nudgeAfter
+	}
+	now, _, _ := tickCount.Call()
+	return time.Duration(uint32(now)-info.tick) * time.Millisecond
+}
+
+// nudge moves the pointer one pixel and back, and checks that Windows took it as activity.
+func nudge() bool {
+	type mouseInput struct {
+		kind   uint32
+		_      uint32
+		dx, dy int32
+		data   uint32
+		flags  uint32
+		time   uint32
+		extra  uintptr
+	}
+	const moved = 1
+	moves := [2]mouseInput{{dx: 1, flags: moved}, {dx: -1, flags: moved}}
+	sent, _, _ := sendInput.Call(2, uintptr(unsafe.Pointer(&moves[0])), unsafe.Sizeof(moves[0]))
+	return sent == 2 && idleTime() < 5*time.Second
 }
 
 func rawTerminal() (restore func(), err error) {
@@ -383,7 +414,7 @@ func quiet(c *exec.Cmd) { c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: no
 func detach(c *exec.Cmd) { quiet(c) }
 
 // openWindow uses Edge, which comes with Windows, or Chrome, without tabs or address bar.
-func openWindow(page string, asked <-chan struct{}) (closed <-chan struct{}, err error) {
+func openWindow(page string, asked <-chan struct{}) (closed <-chan struct{}, shut func(), err error) {
 	// Opened with a double click, loca is alone in its console: close it.
 	var pids [2]uint32
 	if n, _, _ := consoleProcesses.Call(uintptr(unsafe.Pointer(&pids[0])), 2); n == 1 {
@@ -396,11 +427,11 @@ func openWindow(page string, asked <-chan struct{}) (closed <-chan struct{}, err
 				continue
 			}
 			if opens(exec.Command(exe, "--app="+page, "--window-size=720,820", "--no-first-run", "--no-default-browser-check"), asked) {
-				return nil, nil
+				return nil, func() {}, nil
 			}
 		}
 	}
-	return nil, openURL(page)
+	return nil, func() {}, openURL(page)
 }
 
 func widenPath() {}
@@ -429,3 +460,5 @@ func makeShortcut() (string, error) {
 	out, err := c.Output()
 	return string(out), err
 }
+
+func insideApp() bool { return false }

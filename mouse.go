@@ -50,8 +50,16 @@ func (u *ui) mouse(k string) {
 	y, _ := strconv.Atoi(f[2])
 	u.mx, u.my = x-1, y-1
 	press := k[len(k)-1] == 'M'
-	browsing := u.confirm == nil && u.info == nil
+	browsing := u.confirm == nil && u.info == nil && u.log == nil
 	switch {
+	case button == 64 && u.log != nil:
+		for i := 0; i < 3; i++ {
+			u.logKey("k")
+		}
+	case button == 65 && u.log != nil:
+		for i := 0; i < 3; i++ {
+			u.logKey("j")
+		}
 	case button == 64 && u.info != nil:
 		u.infoTop--
 	case button == 65 && u.info != nil:

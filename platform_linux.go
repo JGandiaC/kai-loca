@@ -205,21 +205,31 @@ func keepAwake() (*vigil, error) {
 	}
 	done := make(chan struct{})
 	go func() { c.Wait(); close(done) }()
-	return &vigil{func() { hold.Close() }, done}, nil
+	stop := make(chan struct{})
+	// Only X11 lets a program move the pointer; under Wayland there is no common way.
+	nudge := func() bool {
+		if os.Getenv("XDG_SESSION_TYPE") == "wayland" || os.Getenv("DISPLAY") == "" {
+			return false
+		}
+		_, err := run(5*time.Second, "xdotool", "mousemove_relative", "--", "1", "0", "mousemove_relative", "--", "-1", "0")
+		return err == nil
+	}
+	idle := func() time.Duration { return nudgeAfter } // unknown without another tool; one pixel does not bother
+	return &vigil{func() { close(stop); hold.Close() }, done, stayPresent(stop, idle, nudge), make(chan struct{})}, nil
 }
 
 // openWindow asks a browser for a window without tabs or address bar; without one that can, any browser.
-func openWindow(page string, asked <-chan struct{}) (closed <-chan struct{}, err error) {
+func openWindow(page string, asked <-chan struct{}) (closed <-chan struct{}, shut func(), err error) {
 	for _, b := range []string{"chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "microsoft-edge", "brave-browser"} {
 		if exe, err := exec.LookPath(b); err == nil {
 			c := exec.Command(exe, "--app="+page, "--window-size=720,820", "--no-first-run", "--no-default-browser-check")
 			detach(c)
 			if opens(c, asked) {
-				return nil, nil
+				return nil, func() {}, nil
 			}
 		}
 	}
-	return nil, openURL(page)
+	return nil, func() {}, openURL(page)
 }
 
 func widenPath() {}
@@ -247,3 +257,5 @@ func makeShortcut() (string, error) {
 		{"applications/loca.desktop", []byte(entry), 0o644},
 	})
 }
+
+func insideApp() bool { return false }

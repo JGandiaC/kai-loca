@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	_ "embed"
 	"os"
 	"os/exec"
@@ -81,30 +82,58 @@ func keepAwake() (*vigil, error) {
 	}
 	done := make(chan struct{})
 	go func() { c.Wait(); close(done) }()
-	return &vigil{func() { c.Process.Kill() }, done}, nil
+
+	present := make(chan bool, 1)
+	n := exec.Command("osascript", "-l", "JavaScript", "-")
+	n.Stdin = strings.NewReader(nudgeScript)
+	out, err := n.StdoutPipe()
+	if err == nil {
+		err = n.Start()
+	}
+	if err != nil {
+		present <- false
+		return &vigil{func() { c.Process.Kill() }, done, present, make(chan struct{})}, nil
+	}
+	go func() {
+		last := ""
+		for lines := bufio.NewScanner(out); lines.Scan(); {
+			if s := lines.Text(); s != last {
+				last = s
+				select {
+				case present <- s == "yes":
+				case <-done:
+				}
+			}
+		}
+		n.Wait()
+	}()
+	return &vigil{func() { c.Process.Kill(); n.Process.Kill() }, done, present, make(chan struct{})}, nil
 }
+
+//go:embed vigil_darwin.js
+var nudgeScript string
 
 //go:embed window_darwin.js
 var windowScript string
 
 // openWindow uses the scripting that comes with macOS to show the page in a window of its own.
-func openWindow(page string, _ <-chan struct{}) (closed <-chan struct{}, err error) {
+func openWindow(page string, _ <-chan struct{}) (closed <-chan struct{}, shut func(), err error) {
 	home, _, _ := strings.Cut(page, "#")
 	c := exec.Command("osascript", "-l", "JavaScript", "-", page, home+"art/0-0")
 	c.Stdin = strings.NewReader(windowScript)
 	if err := c.Start(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	done := make(chan struct{})
 	go func() {
-		// It fails at once if the system does not allow it: any browser will do then.
 		began := time.Now()
+		// It fails at once if the system does not allow it: any browser will do then.
 		if c.Wait() != nil && time.Since(began) < 3*time.Second && openURL(page) == nil {
 			return
 		}
 		close(done)
 	}()
-	return done, nil
+	return done, func() { c.Process.Kill() }, nil
 }
 
 // widenPath looks for docker where an app opened from the Finder would not.
@@ -134,15 +163,27 @@ func makeShortcut() (string, error) {
 <key>CFBundleName</key><string>Loca</string>
 <key>CFBundleIdentifier</key><string>com.github.jgandiac.loca</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleExecutable</key><string>abrir</string>
+<key>CFBundleExecutable</key><string>loca</string>
 <key>CFBundleIconFile</key><string>loca</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
 `
-	return app, writeFiles(app+"/Contents", []file{
+	// An older copy may be running: replacing the file, not writing on it, leaves that one alone.
+	os.Remove(app + "/Contents/MacOS/loca")
+	err = writeFiles(app+"/Contents", []file{
 		{"Info.plist", []byte(info), 0o644},
 		{"Resources/loca.icns", icns(), 0o644},
-		{"MacOS/abrir", []byte("#!/bin/sh\nexec \"$(dirname \"$0\")/loca\" --window\n"), 0o755},
 		{"MacOS/loca", binary, 0o755},
 	})
+	if err == nil {
+		// Signed for this Mac only: it lets macOS remember the permissions given to the app.
+		_, err = run(30*time.Second, "codesign", "--force", "--sign", "-", app)
+	}
+	return app, err
+}
+
+// insideApp tells whether loca was opened as an app, with no terminal around.
+func insideApp() bool {
+	exe, _ := os.Executable()
+	return strings.HasSuffix(filepath.Dir(exe), ".app/Contents/MacOS")
 }

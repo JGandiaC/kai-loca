@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"os/signal"
 	"strconv"
 	"strings"
@@ -64,8 +63,9 @@ type ui struct {
 	tick      *time.Ticker
 	scanned   time.Time
 	zones     []zone
-	infoTop   int  // first line shown of a service sheet
-	infoMore  bool // the sheet does not fit
+	log       *logView // the log being read, if any
+	infoTop   int      // first line shown of a service sheet
+	infoMore  bool     // the sheet does not fit
 	mouseOn   bool
 	mx, my    int
 	asked     time.Time // when the pending question was shown
@@ -79,7 +79,11 @@ func main() {
 	u := &ui{scan: &scanner{}, events: make(chan func(), 16), keys: make(chan string, 64), tone: muted, mouseOn: true, history: map[string][]float64{},
 		fx: effects{on: true, trail: map[string]time.Time{}, born: map[string]time.Time{}}}
 	awake, eco := false, false
-	for _, arg := range os.Args[1:] {
+	args := os.Args[1:]
+	if len(args) == 0 && insideApp() {
+		args = []string{"--window"}
+	}
+	for _, arg := range args {
 		switch arg {
 		case "--list", "-l":
 			list()
@@ -183,6 +187,7 @@ func (u *ui) loop() {
 	u.resize()
 	u.fx.input = time.Now()
 	u.refresh(true)
+	skip := 0
 	for !u.quit {
 		u.fx.now = time.Now()
 		u.draw()
@@ -203,7 +208,10 @@ func (u *ui) loop() {
 		case f := <-u.events:
 			f()
 		case <-u.tick.C:
-			u.refresh(false)
+			// With nobody at the keyboard for a minute, one look out of five is enough.
+			if skip++; time.Since(u.fx.input) < time.Minute || skip%5 == 0 {
+				u.refresh(false)
+			}
 		case <-winch:
 			u.resize()
 		case <-term:
@@ -328,6 +336,10 @@ func (u *ui) key(k string) {
 		}
 		return
 	}
+	if u.log != nil {
+		u.logKey(k)
+		return
+	}
 	if u.info != nil {
 		switch k {
 		case "j", "\x1b[B", "\x1bOB":
@@ -393,9 +405,6 @@ func (u *ui) key(k string) {
 			u.say(text, pick("Abriendo la ventana sencilla…", "Se abre una ventana al mundo sencillo…"))
 		}
 		return
-	case "t":
-		u.toggleTheme()
-		return
 	case "v":
 		u.setView((u.view + 1) % viewCount)
 		return
@@ -405,24 +414,8 @@ func (u *ui) key(k string) {
 	case "/":
 		u.filtering = true
 		return
-	case "c":
-		u.toggleAwake()
-		return
-	case "a":
-		u.toggleEffects()
-		return
-	case "b":
-		u.setEco(!u.eco)
-		u.mouseMode()
-		return
-	case "m":
-		u.mouseOn = !u.mouseOn
-		u.mouseMode()
-		if u.mouseOn {
-			u.say(text, pick("Ratón listo: clic para elegir, rueda para moverte.", "Varita lista: clic para elegir, rueda para moverte."))
-		} else {
-			u.say(text, pick("Ratón suelto: ya puedes seleccionar y copiar texto.", "Varita guardada: ya puedes copiar texto."))
-		}
+	case "a", "b", "c", "m", "t":
+		u.modeKey(k)
 		return
 	case "\x1b":
 		u.filter = ""
@@ -448,11 +441,33 @@ func (u *ui) key(k string) {
 			u.say(warning, "Los logs solo están disponibles en contenedores Docker.")
 			return
 		}
-		u.logs(r)
+		u.openLogs(r)
 	case "o", "g":
 		u.open(r, k)
 	case "i", "\r", "\n":
 		u.showInfo(r)
+	}
+}
+
+func (u *ui) modeKey(k string) {
+	switch k {
+	case "a":
+		u.toggleEffects()
+	case "b":
+		u.setEco(!u.eco)
+		u.mouseMode()
+	case "c":
+		u.toggleAwake()
+	case "m":
+		u.mouseOn = !u.mouseOn
+		u.mouseMode()
+		if u.mouseOn {
+			u.say(text, pick("Ratón listo: clic para elegir, rueda para moverte.", "Varita lista: clic para elegir, rueda para moverte."))
+		} else {
+			u.say(text, pick("Ratón suelto: ya puedes seleccionar y copiar texto.", "Varita guardada: ya puedes copiar texto."))
+		}
+	case "t":
+		u.toggleTheme()
 	}
 }
 
@@ -518,6 +533,9 @@ func (u *ui) ask(r row, a action) {
 				if err != nil {
 					u.say(danger, r.app+": "+err.Error())
 				}
+				if u.log != nil && u.log.row.cid == r.cid && err == nil && a.verb == "restart" {
+					u.follow()
+				}
 				u.refresh(true)
 			}
 		}()
@@ -550,27 +568,6 @@ func killProcess(r row, force bool) error {
 		}
 	}
 	return errors.New("sigue vivo tras 3 s; usa K para forzar")
-}
-
-func (u *ui) logs(r row) {
-	fmt.Print(leave + "\n--- logs " + r.app + " | pulsa una tecla para volver ---\n")
-	c := exec.Command("docker", "logs", "-f", "--tail", "200", r.cid)
-	c.Stdout, c.Stderr = os.Stdout, os.Stderr
-	err := c.Start()
-	if err == nil {
-		k := <-u.keys
-		for isMouse(k) { // the release of the click that opened the logs
-			k = <-u.keys
-		}
-		c.Process.Kill()
-		c.Wait()
-		u.quit = k == "\x03"
-	} else {
-		u.say(danger, "No se pudieron abrir los logs: "+err.Error())
-	}
-	fmt.Print(enter)
-	u.mouseMode()
-	u.resize()
 }
 
 func (u *ui) showInfo(r row) {

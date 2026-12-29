@@ -159,7 +159,7 @@ const awakeFor, ambientTime = 30 * time.Second, 250 * time.Millisecond
 
 // lively tells whether creatures move by themselves: only while somebody seems to be looking.
 func (u *ui) lively() bool {
-	return fantasy && u.animated() && u.fx.now.Sub(u.fx.input) < awakeFor && (u.view == viewCards || u.wide() || u.info != nil)
+	return fantasy && u.animated() && u.fx.now.Sub(u.fx.input) < awakeFor && u.log == nil && (u.view == viewCards || u.wide() || u.info != nil)
 }
 
 // moment is the step of the ambient movement, 0 when everything is still.

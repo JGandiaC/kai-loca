@@ -84,15 +84,20 @@ Como desde ella se pueden apagar programas, loca no se fía de nadie más, ni si
 - Lo del sistema y el motor de Docker se protegen en loca, no solo escondiendo el botón.
 - La página no carga nada de internet.
 
-loca termina al cerrar la ventana. En un navegador, a los 20 segundos de quedarse sin nadie conectado.
+loca termina al cerrar la ventana, y la ventana se cierra si loca termina. En un navegador, a los 20 segundos de quedarse sin nadie conectado.
+
+## En vela
+
+En macOS, `caffeinate -d -i -m -u -s` impide que el equipo se duerma, pero no cuenta como actividad: Teams mira cuánto hace del último movimiento de ratón o teclado. Por eso hay un segundo ayudante que consulta ese tiempo una vez por minuto y, si pasa de dos, mueve el puntero un píxel y lo devuelve. Después comprueba que el contador ha vuelto a cero, y solo entonces loca dice que sigues disponible. Windows hace lo mismo con su propia API.
 
 ## Cuánto gasta
 
 El coste está en preguntar, no en dibujar:
 
-- Los puertos se consultan cada 3 segundos. Docker, solo si cambian los puertos o una de cada cinco veces.
+- Los puertos se consultan cada 3 segundos; tras un minuto sin tocar el panel, cada 15. La ventana, cada 30 si está oculta. Docker, solo si cambian los puertos o una de cada cinco veces.
 - La carpeta y la app de un proceso se buscan una vez, cuando aparece.
 - La pantalla solo se escribe si algo ha cambiado.
+- Los logs se leen solo mientras están abiertos. Se dibujan como mucho diez veces por segundo y se guardan las últimas 2000 líneas.
 - En modo ahorro no hay consultas automáticas. Al pulsar una tecla se actualizan los datos si tienen más de 5 segundos, y el pie muestra la hora de la última lectura.
 
 ## Los efectos
