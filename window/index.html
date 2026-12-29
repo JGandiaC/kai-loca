@@ -17,13 +17,17 @@
 <main>
   <p id="notice" role="status" hidden></p>
   <ul id="mine" aria-label="Tus programas"></ul>
+  <section id="open" hidden>
+    <h2 id="open-title">Aplicaciones abiertas</h2>
+    <ul id="apps" aria-labelledby="open-title"></ul>
+  </section>
   <label id="vigil" hidden>
     <span><b id="vigil-name"></b><small>Mientras esta ventana siga abierta. <span id="presence">También sigues disponible en Teams. Gasta más batería.</span></small></span>
     <input id="awake" type="checkbox" role="switch">
   </label>
   <details id="system" hidden>
     <summary></summary>
-    <p>Forman parte del ordenador o son aplicaciones abiertas. Mejor dejarlos como están.</p>
+    <p>Forman parte del ordenador. Mejor dejarlas como están.</p>
     <ul id="rest"></ul>
   </details>
 </main>

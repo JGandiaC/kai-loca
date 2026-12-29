@@ -69,3 +69,21 @@ func TestSplitKeys(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestOpenedWithoutPort(t *testing.T) {
+	ps := map[int]terminalProc{1: {0, "-zsh"}, 2: {1, "node"}, 3: {2, "esbuild"}, 4: {1, "/bin/bash"}, 5: {4, "python3"}}
+	if got := fromTerminal(ps); !reflect.DeepEqual(got, []running{{pid: 2}, {pid: 5}}) {
+		t.Fatalf("got %+v", got)
+	}
+	alive := map[int]proc{7: {cmd: "/Applications/A.app/Contents/MacOS/A", start: "x"}, 8: {cmd: "/Applications/B.app/Contents/MacOS/B", start: "x"}, 2: {cmd: "node w.js", start: "x"}}
+	list := []running{{7, "A", true}, {8, "B", true}, {2, "", false}, {99, "Gone", true}}
+	rows := merge(withOpened([]row{{port: 80, pid: 7, bind: "*"}}, list, alive), alive, parseDocker("abc\tworker\timg\t9000/tcp\t\tUp\n"), nil)
+	var got []string
+	for _, r := range rows {
+		got = append(got, r.portText()+" "+r.app+" "+groupName(group(r)))
+	}
+	want := []string{"80 A Apps abiertas", "- B Apps abiertas", "- node Procesos", "- worker Contenedores"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q", got)
+	}
+}

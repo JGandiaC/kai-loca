@@ -35,7 +35,8 @@ type thing struct {
 	What   string `json:"what"`
 	State  string `json:"state"`
 	Shared bool   `json:"shared"` // other computers may reach it
-	Mine   bool   `json:"mine"`   // it belongs to the person, not to the system
+	Area   string `json:"area"`   // "mine", "app" or "system"
+	Front  bool   `json:"front"`  // it can be brought to the front
 	Stop   bool   `json:"stop"`   // it may be switched off from here
 	Off    bool   `json:"off"`    // switched off from here, and can come back
 	URL    string `json:"url"`
@@ -100,7 +101,10 @@ func describe(r row) (what string, web bool) {
 		return "Conexión con otro ordenador", false
 	}
 	about := strings.ToLower(r.kind + " " + r.app + " " + r.cmd)
-	if group(r) != 3 {
+	if r.open {
+		return "Aplicación abierta", false
+	}
+	if group(r) != 4 {
 		for _, k := range kinds {
 			if k.re.MatchString(about) {
 				return k.what, k.web
@@ -110,20 +114,40 @@ func describe(r row) (what string, web bool) {
 	switch group(r) {
 	case 0:
 		return "Programa dentro de Docker", true
-	case 3:
+	case 4:
 		if r.kind == "app" {
-			return "Aplicación abierta", false
+			return "Parte de una aplicación", false
 		}
 		return "Parte del sistema", false
 	}
 	return "Programa en marcha", true
 }
 
+var order = map[string]int{"mine": 0, "app": 1, "system": 2}
+
+func area(r row) string {
+	switch group(r) {
+	case 3:
+		return "app"
+	case 4:
+		return "system"
+	}
+	return "mine"
+}
+
 func plain(rows []row) []thing {
-	sort.SliceStable(rows, func(i, j int) bool { return rows[i].port < rows[j].port })
 	var list []thing
 	at := map[string]int{}
+	apps := map[string]bool{}
 	for _, r := range rows {
+		if r.open {
+			apps[r.host] = true
+		}
+	}
+	for _, r := range rows {
+		if !r.open && r.kind == "app" && apps[r.host] {
+			continue // a helper of an application that is already there
+		}
 		if r.engine || r.pid == os.Getpid() {
 			continue // Docker carries what is already listed, and loca is this very window
 		}
@@ -132,16 +156,18 @@ func plain(rows []row) []thing {
 			id = "?" + strconv.Itoa(r.port)
 		}
 		if i, ok := at[id]; ok {
-			list[i].Tech += ", " + strconv.Itoa(r.port)
+			if r.port != 0 {
+				list[i].Tech += ", " + strconv.Itoa(r.port)
+			}
 			list[i].Shared = list[i].Shared || exposed(r)
 			continue
 		}
 		at[id] = len(list)
 		what, web := describe(r)
-		t := thing{ID: id, Name: r.app, What: what, Shared: exposed(r), Mine: group(r) != 3,
+		t := thing{ID: id, Name: r.app, What: what, Shared: exposed(r), Area: area(r), Front: r.open && r.host != "",
 			Art: fmt.Sprintf("%d-%d", group(r), seed(r.app)%len(coats[group(r)])), Box: r.cid != "", row: r}
-		t.Stop = t.Mine && (r.cid != "" || r.pid > 1 && r.start != "")
-		if web && t.Mine {
+		t.Stop = t.Area != "system" && (r.cid != "" || r.pid > 1 && r.start != "")
+		if web && t.Area == "mine" && r.port != 0 {
 			t.URL = url(r)
 		}
 		if strings.Contains(r.status, "(unhealthy)") {
@@ -151,10 +177,12 @@ func plain(rows []row) []thing {
 		if r.pid != 0 {
 			t.Tech += ", PID " + strconv.Itoa(r.pid)
 		}
-		t.Tech += ", puerto " + strconv.Itoa(r.port)
+		if r.port != 0 {
+			t.Tech += ", puerto " + strconv.Itoa(r.port)
+		}
 		list = append(list, t)
 	}
-	sort.SliceStable(list, func(i, j int) bool { return list[i].Mine && !list[j].Mine })
+	sort.SliceStable(list, func(i, j int) bool { return order[list[i].Area] < order[list[j].Area] })
 	return list
 }
 
@@ -356,6 +384,8 @@ func (w *window) do(rw http.ResponseWriter, r *http.Request) {
 			w.off[id] = t
 			w.mu.Unlock()
 		}
+	case verb == "front" && running && t.Front:
+		err = openApp(t.row.host)
 	case verb == "open" && running && t.URL != "":
 		err = openURL(t.URL)
 	default:

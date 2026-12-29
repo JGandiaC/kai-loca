@@ -47,8 +47,10 @@ func group(r row) int {
 	switch {
 	case r.cid != "":
 		return 0
-	case r.engine || r.kind == "app" || r.kind == "sistema" || r.kind == "?":
+	case r.open && !r.engine:
 		return 3
+	case r.engine || r.kind == "app" || r.kind == "sistema" || r.kind == "?":
+		return 4
 	case r.via != "":
 		return 1
 	}
@@ -63,6 +65,9 @@ func grouped(rows []row) []row {
 
 // exposed reports whether anything beyond this machine could reach the port.
 func exposed(r row) bool {
+	if r.port == 0 {
+		return false
+	}
 	for _, b := range strings.Split(r.bind, ",") {
 		if !strings.HasPrefix(b, "127.") && b != "::1" {
 			return true
@@ -113,6 +118,9 @@ func dash(s string) string {
 }
 
 func scope(r row) string {
+	if r.port == 0 {
+		return "-"
+	}
 	if exposed(r) {
 		return pick("red", "suelta")
 	}
@@ -194,7 +202,7 @@ func titles(cols []column, w int) string {
 
 func (u *ui) rowLine(cols []column, r row, w int, selected, hovered bool) string {
 	name, rest, back := strong, muted, u.glow(r.key())
-	if group(r) == 3 {
+	if group(r) == 4 {
 		name = text
 	}
 	if hovered {
@@ -203,7 +211,7 @@ func (u *ui) rowLine(cols []column, r row, w int, selected, hovered bool) string
 	if selected {
 		name, rest, back = strong, strong, bgSel
 	}
-	parts := []span{{name, fmt.Sprintf(" %5d  ", r.port)}}
+	parts := []span{{name, fmt.Sprintf(" %5s  ", r.portText())}}
 	for i, c := range cols {
 		fg := rest
 		switch {
@@ -221,7 +229,14 @@ func (u *ui) rowLine(cols []column, r row, w int, selected, hovered bool) string
 
 func (u *ui) header(shown int) string {
 	containers, open, forwards := map[string]bool{}, 0, 0
+	ports, apps := 0, 0
 	for _, r := range u.rows {
+		if r.port != 0 {
+			ports++
+		}
+		if group(r) == 3 {
+			apps++
+		}
 		if r.cid != "" {
 			containers[r.cid] = true
 		}
@@ -241,13 +256,14 @@ func (u *ui) header(shown int) string {
 		parts = append(parts, span{muted, pick("  Filtro: ", "  Rastro: ")}, span{strong, u.filter + cursor},
 			span{muted, fmt.Sprintf("  %d de %d", shown, len(u.rows))})
 	} else if !u.loading() {
-		parts = append(parts, span{text, "  " + count(len(u.rows), pick("puerto", "puerta"), pick("puertos", "puertas"))},
+		parts = append(parts, span{text, "  " + count(ports, pick("puerto", "puerta"), pick("puertos", "puertas"))},
+			span{muted, "   " + count(apps, pick("app", "búho"), pick("apps", "búhos"))},
 			span{muted, "   " + count(len(containers), pick("contenedor", "tortuga"), pick("contenedores", "tortugas"))})
 		if forwards > 0 {
 			parts = append(parts, span{muted, "   " + count(forwards, pick("reenvío", "senda"), pick("reenvíos", "sendas"))})
 		}
-		if u.w < 110 { // leave room for the mode switches
-			parts = parts[:1]
+		if u.w < 120 { // leave room for the mode switches
+			parts = parts[:2]
 		}
 		if open > 0 {
 			parts = append(parts, span{warning, fmt.Sprintf("   %d %s", open, pick("en red", "sueltas"))})
@@ -291,7 +307,9 @@ func (u *ui) hints(rows []row) string {
 		}
 		keys = append(keys, hint{"q", "volver", "q"})
 	case u.info != nil:
-		add("o", pick("web", "portal"))
+		if u.info.port != 0 {
+			add("o", pick("web", "portal"))
+		}
 		if u.info.host != "" {
 			add("g", pick("app", "amo"))
 		}
@@ -313,7 +331,9 @@ func (u *ui) hints(rows []row) string {
 				add("r", pick("reiniciar", "renacer"))
 				add("l", pick("logs", "susurros"))
 			}
-			add("o", pick("web", "portal"))
+			if r.port != 0 {
+				add("o", pick("web", "portal"))
+			}
 			if r.host != "" {
 				add("g", pick("app", "amo"))
 			}
@@ -378,6 +398,13 @@ func startedAt(s string) string {
 
 // route draws the way a connection takes, from the address on this Mac to whoever answers.
 func (u *ui) route(r row) []panelLine {
+	if r.port == 0 {
+		what := pick("No usa ningún puerto.", "No guarda ninguna puerta.")
+		if r.cid != "" {
+			what = pick("Sin puertos publicados: solo lo alcanzan otros contenedores.", "Sin puertas: solo la visitan otras tortugas.")
+		}
+		return []panelLine{{parts: []span{{text, what}}}}
+	}
 	from, who := strings.ReplaceAll(r.bind, ",", ", ")+":"+strconv.Itoa(r.port), pick("solo "+thisMachine(), "solo en este reino")
 	fromTone, whoTone := strong, muted
 	if exposed(r) {
@@ -462,7 +489,7 @@ func (u *ui) panel(r row, w int) []panelLine {
 	if fantasy && w >= sceneW+16 {
 		pic := paint18(group(r), seed(r.app), u.moment(), u.blinking())
 		beside := [sceneH][]span{{}, {{strong, "  " + r.app}}, {{muted, "  " + about}}, {{heading, "  " + species(group(r))}},
-			{{heading, "  Puerta " + strconv.Itoa(r.port)}}}
+			{{heading, "  Puerta " + r.portText()}}}
 		if r.cid == "" && r.cpu != "" {
 			beside[5] = []span{{warning, "  " + fury(r)}, {muted, " furia"}}
 			beside[6] = []span{{keyTone, "  " + weight(r)}, {muted, " peso"}}
@@ -476,8 +503,12 @@ func (u *ui) panel(r row, w int) []panelLine {
 	}
 	out = append(append(out, section(pick("Recorrido", "Senda"))...), u.route(r)...)
 
-	out = append(out, section(pick("Abrir", "Umbrales"))...)
-	out = append(out, panelLine{parts: []span{{keyTone, "o  "}, {text, url(r)}}, key: "o"})
+	if r.port != 0 || r.host != "" {
+		out = append(out, section(pick("Abrir", "Umbrales"))...)
+	}
+	if r.port != 0 {
+		out = append(out, panelLine{parts: []span{{keyTone, "o  "}, {text, url(r)}}, key: "o"})
+	}
 	if r.host != "" {
 		out = append(out, panelLine{parts: []span{{keyTone, "g  "}, {text, appName(r.host)}}, key: "g"})
 	}

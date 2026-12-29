@@ -161,7 +161,7 @@ func (u *ui) routeLine(r row, first, last bool, w int, selected, hovered bool) s
 		wire, wireTone = "━━ "+fit(label, min(width(label), wireW-6))+" ", text
 		wire += strings.Repeat("━", max(0, wireW-1-width(wire))) + "▶"
 	}
-	if group(r) == 3 {
+	if group(r) == 4 {
 		name = text
 	}
 	who, note := r.app, "  "+r.kind
@@ -223,7 +223,7 @@ func (u *ui) cards(rows []row, w int) (cards []card, titles map[int]string, tota
 		if fantasy {
 			h = sceneH + 2
 		}
-		if g == 3 {
+		if g == 4 {
 			h = 2
 		}
 		cards = append(cards, card{x * cw, y, cw - 1, h})
@@ -238,9 +238,9 @@ func (u *ui) cardLine(r row, c card, n int, back string, lit, blink bool) string
 	if lit {
 		soft = text
 	}
-	id := span{strong, strconv.Itoa(r.port)}
+	id := span{strong, r.portText()}
 	name := span{strong, r.app}
-	if group(r) == 3 {
+	if group(r) == 4 {
 		id.fg, name.fg = text, text
 	}
 	reach := span{soft, scope(r)}
@@ -254,7 +254,7 @@ func (u *ui) cardLine(r row, c card, n int, back string, lit, blink bool) string
 	if fantasy && c.h == sceneH+2 && c.w >= sceneW+11 {
 		return u.framed(r, c.w, n, back, last, blink)
 	}
-	pad := span{text, fmt.Sprintf(" %5d  ", r.port)}
+	pad := span{text, fmt.Sprintf(" %5s  ", r.portText())}
 	pad.fg = id.fg
 	gap := span{text, strings.Repeat(" ", portWidth)}
 	lines := [][]span{{pad, name}, {gap, {soft, r.kind + "  "}, reach}, {gap, last}}
@@ -331,7 +331,7 @@ func (u *ui) framed(r row, w, n int, back string, target span, blink bool) strin
 	if exposed(r) {
 		reach.fg = warning
 	}
-	traits := [sceneH]span{{strong, strconv.Itoa(r.port)}, {soft, r.kind}, reach}
+	traits := [sceneH]span{{strong, r.portText()}, {soft, r.kind}, reach}
 	if r.cid == "" && r.cpu != "" {
 		traits[3], traits[4], traits[5], traits[6] = span{soft, "furia"}, span{warning, fury(r)}, span{soft, "peso"}, span{keyTone, weight(r)}
 	} else if h := health(r); h != "" {

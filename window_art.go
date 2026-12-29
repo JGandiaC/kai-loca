@@ -13,7 +13,7 @@ import (
 // serveArt draws the same creatures of the bestiary, by kind and coat: /art/0-3
 func serveArt(rw http.ResponseWriter, r *http.Request) {
 	var g, coat int
-	if n, _ := fmt.Sscanf(r.PathValue("name"), "%d-%d", &g, &coat); n != 2 || g < 0 || g > 3 || coat < 0 || coat > 99 {
+	if n, _ := fmt.Sscanf(r.PathValue("name"), "%d-%d", &g, &coat); n != 2 || g < 0 || g >= len(sprites) || coat < 0 || coat > 99 {
 		http.NotFound(rw, r)
 		return
 	}

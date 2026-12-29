@@ -22,6 +22,8 @@ flowchart TD
 4. Si el comando es un túnel conocido, loca lee en él el destino.
 5. Si no lo es, se mira la carpeta del proceso. El nombre sale de su repositorio git, por ejemplo `tienda/web`, o de la propia carpeta si no hay repositorio.
 
+Además, loca añade lo que tienes abierto aunque no escuche en ningún puerto. De una terminal toma solo lo que lanzaste tú, no los ayudantes que cada programa arranca por su cuenta.
+
 ### De dónde sale cada dato
 
 | | macOS | Linux | Windows |
@@ -30,6 +32,8 @@ flowchart TD
 | Comando y consumo | `ps` | `/proc/PID/stat` y `cmdline` | API de procesos |
 | Carpeta | `lsof` | `/proc/PID/cwd` | memoria de parámetros del proceso |
 | Contenedores | `docker ps` | `docker ps` | `docker ps` |
+| Apps abiertas | `lsappinfo` | grupos de systemd | ventanas visibles |
+| Programas de terminal | `ps` | `/proc/PID/stat` | no |
 
 En Linux, un puerto de otro usuario aparece como «de otro usuario», porque el sistema no deja ver quién lo tiene. En Windows, loca lee la carpeta de los parámetros del propio proceso; no lee nada más de su memoria. El código de cada sistema está en `platform_darwin.go`, `platform_linux.go` y `platform_windows.go`.
 
@@ -94,7 +98,7 @@ En macOS, `caffeinate -d -i -m -u -s` impide que el equipo se duerma, pero no cu
 
 El coste está en preguntar, no en dibujar:
 
-- Los puertos se consultan cada 3 segundos; tras un minuto sin tocar el panel, cada 15. La ventana, cada 30 si está oculta. Los procesos, solo si cambian los puertos o una de cada tres veces; Docker, una de cada cinco.
+- Los puertos se consultan cada 3 segundos; tras un minuto sin tocar el panel, cada 15. La ventana, cada 30 si está oculta. Los procesos, solo si cambian los puertos o una de cada tres veces; Docker y las apps abiertas, una de cada cinco. Una app nueva puede tardar 15 segundos en salir.
 - La carpeta y la app de un proceso se buscan una vez, cuando aparece.
 - La pantalla solo se escribe si algo ha cambiado.
 - Los logs se leen solo mientras están abiertos. Se dibujan como mucho diez veces por segundo y se guardan las últimas 2000 líneas.

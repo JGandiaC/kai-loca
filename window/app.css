@@ -65,6 +65,9 @@ code { font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere
 #awake:checked { background: var(--main) }
 #awake:checked::after { transform: translateX(22px) }
 
+#open { margin-top: 26px }
+#open-title { margin-bottom: 10px }
+
 #system { color: var(--soft) }
 #system > summary { padding: 8px 0; font-weight: 600 }
 #system > p { margin: 2px 0 12px }
@@ -77,10 +80,38 @@ code { font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere
 @keyframes arrive { from { transform: translateY(8px) } }
 .new { animation: arrive .25s cubic-bezier(.2, .8, .2, 1) }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
-@media (max-width: 540px) {
+@media (max-width: 600px) {
   main { padding: 16px 12px 40px }
   li { grid-template-columns: 56px 1fr }
   img { width: 56px; height: 56px }
   .actions { grid-column: 1 / -1; padding-top: 12px }
   .actions button { flex: 1 }
+}
+
+/* A small window, left in a corner: names and buttons, nothing else. */
+@media (max-width: 460px), (max-height: 420px) {
+  header { padding: 12px 14px }
+  h1 { font-size: 18px }
+  #hint { display: none }
+  main { padding: 10px 10px 20px }
+  li, #system li { grid-template-columns: 36px 1fr auto; gap: 0 10px; padding: 8px 10px }
+  img, #system img { width: 36px; height: 36px; border-radius: 7px }
+  h2, #system h2 { font-size: 15px }
+  .what, .shared, .tech:not([open]) { display: none }
+  .state { font-size: 13px }
+  .actions { grid-column: auto; padding-top: 0; gap: 6px }
+  .actions button { flex: none }
+  button { min-height: 34px; padding: 0 11px; font-size: 14px; border-radius: 8px }
+  .ask { font-size: 14px; padding-top: 8px }
+  #notice { top: 6px; margin-bottom: 10px; padding: 9px 11px; font-size: 14px }
+  #vigil { margin: 10px 0; padding: 9px 11px; gap: 10px }
+  #vigil b { font-size: 14px }
+  #vigil small { display: none }
+  #vigil small.alert { display: block; font-size: 13px }
+  pre { height: 160px }
+}
+@media (max-width: 330px) {
+  li, #system li { grid-template-columns: 1fr auto }
+  img { display: none }
+  .tech { grid-column: 1 / -1 }
 }

@@ -19,6 +19,10 @@ procs() { # pid|ppid|cpu|rss|comando
 		2200|1201|0.3|48200|kubectl -n tienda port-forward svc/pagos 8081:80
 		3100|1501|$c|184320|node node_modules/.bin/vite --port 5173
 		3200|1201|0.7|96256|python3 -m uvicorn api.main:app --port 8000
+		4100|1|2.4|612000|/Applications/Firefox.app/Contents/MacOS/firefox
+		4200|1|0.6|298000|/Applications/Notion.app/Contents/MacOS/Notion
+		4300|1|0.1|154000|/System/Applications/Calendar.app/Contents/MacOS/Calendar
+		3400|1501|0.2|88000|node scripts/vigilar-imagenes.js
 		3300|1501|0.0|121000|node node_modules/.bin/storybook dev -p 6006
 	FIN
 }
@@ -39,6 +43,13 @@ netstat)
 	;;
 ps)
 	case "$*" in
+	*tty=*)
+		echo "1201 1200 ttys001 -zsh"
+		echo "1501 1500 ttys002 /bin/zsh"
+		echo "3100 1501 ttys002 node"
+		echo "3400 1501 ttys002 node"
+		echo "3200 1201 ttys001 python3"
+		;;
 	*ppid=*) procs | awk -F'|' '{ print $1, $2, $5 }' ;;
 	*pcpu=*)
 		for a; do pids=$a; done
@@ -46,14 +57,22 @@ ps)
 		;;
 	esac
 	;;
+lsappinfo)
+	app() { printf '%s) "%s" ASN:0x0-0x%s:\n    bundleID="x"\n    bundle path="%s"\n    executable path="x"\n    pid = %s type="Foreground" flavor=3\n\n' "$1" "$2" "$1" "$3" "$1"; }
+	app 1500 Code "/Applications/Visual Studio Code.app"
+	app 4100 Firefox /Applications/Firefox.app
+	app 4200 Notion /Applications/Notion.app
+	app 4300 Calendar /System/Applications/Calendar.app
+	;;
 lsof)
-	printf 'p2100\nfcwd\nn/Users/dev\np2200\nfcwd\nn/Users/dev\np3100\nfcwd\nn/Users/dev/tienda-web\np3200\nfcwd\nn/Users/dev/tienda-api\np3300\nfcwd\nn/Users/dev/tienda-ui\n'
+	printf 'p2100\nfcwd\nn/Users/dev\np2200\nfcwd\nn/Users/dev\np3100\nfcwd\nn/Users/dev/tienda-web\np3200\nfcwd\nn/Users/dev/tienda-api\np3400\nfcwd\nn/Users/dev/tienda-img\np3300\nfcwd\nn/Users/dev/tienda-ui\n'
 	;;
 docker)
 	case $1 in
 	ps)
 		printf 'a1b2c3d4e5f6\ttienda-db\tpostgres:16\t127.0.0.1:5432->5432/tcp\ttienda\tUp 3 hours (healthy)\n'
 		printf 'b2c3d4e5f6a1\ttienda-cache\tredis:7\t127.0.0.1:6379->6379/tcp\ttienda\tUp 3 hours\n'
+		printf 'd4e5f6a1b2c3\ttienda-tareas\ttienda/worker:dev\t\ttienda\tUp 3 hours\n'
 		[ -e "$s/correo-parado" ] || printf 'c3d4e5f6a1b2\ttienda-correo\tmailpit:v1\t127.0.0.1:8025->8025/tcp\ttienda\tUp 3 hours\n'
 		;;
 	restart) sleep 1.2 ;;

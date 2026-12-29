@@ -25,7 +25,16 @@ type row struct {
 	project, status      string
 	via, target          string // port forwarding: tool and destination
 	host                 string // path of the .app to open
+	open                 bool   // an application with windows, whether or not it uses a port
 	engine               bool   // Docker/VM backend: killing it would stop every container
+}
+
+// portText is the port, or a dash for what does not use any.
+func (r row) portText() string {
+	if r.port == 0 {
+		return "-"
+	}
+	return strconv.Itoa(r.port)
 }
 
 func (r row) key() string { return strconv.Itoa(r.port) + "|" + strconv.Itoa(r.pid) + "|" + r.cid }
@@ -38,6 +47,13 @@ type proc struct {
 	system                     bool // part of the operating system
 }
 
+// running is something the person has open: an application, or a program started in a terminal.
+type running struct {
+	pid  int
+	name string // of the application; empty for a program
+	app  bool
+}
+
 type scanner struct {
 	cwd, host map[string]string // by pid|start
 	listeners string
@@ -46,6 +62,7 @@ type scanner struct {
 	age       int
 	ps        map[int]proc
 	psAge     int
+	opened    []running
 }
 
 func run(timeout time.Duration, name string, args ...string) (string, error) {
@@ -143,6 +160,7 @@ func parseDocker(out string) []row {
 		if len(f) != 6 {
 			continue
 		}
+		before := len(rows)
 		for _, p := range strings.Split(f[3], ", ") {
 			host, target, ok := strings.Cut(p, "->")
 			i := strings.LastIndex(host, ":")
@@ -166,6 +184,9 @@ func parseDocker(out string) []row {
 				rows = addRow(rows, seen, row{port: port, via: "docker", target: containerPort(target, port-a), kind: "docker", app: clean(f[1]), bind: bind,
 					cmd: clean(f[2]), cid: f[0], project: clean(f[4]), status: clean(f[5])})
 			}
+		}
+		if len(rows) == before { // running, but nothing outside can reach it
+			rows = addRow(rows, seen, row{kind: "docker", app: clean(f[1]), cmd: clean(f[2]), cid: f[0], project: clean(f[4]), status: clean(f[5])})
 		}
 	}
 	return rows
@@ -293,6 +314,7 @@ func (s *scanner) scan(force bool) ([]row, error) {
 	changed := force || now != s.listeners
 	if changed || s.age >= 5 {
 		s.listeners, s.age = now, 0
+		s.opened, s.psAge = opened(), 3 // what is new has to be read too
 		go func() {
 			defer close(dockerDone)
 			s.docker, s.dockerErr = nil, nil
@@ -308,6 +330,11 @@ func (s *scanner) scan(force bool) ([]row, error) {
 		close(dockerDone)
 	}
 
+	for _, o := range s.opened {
+		if !slices.Contains(pids, o.pid) {
+			pids = append(pids, o.pid)
+		}
+	}
 	// Reading the processes is the other costly part: with the same ports, one pass out of three.
 	s.psAge++
 	if changed || s.psAge >= 3 {
@@ -323,14 +350,38 @@ func (s *scanner) scan(force bool) ([]row, error) {
 		}
 	}
 	<-dockerDone
-	return merge(rows, s.ps, s.docker, s.cwd), nil
+	return merge(withOpened(rows, s.opened, s.ps), s.ps, s.docker, s.cwd), nil
+}
+
+// withOpened adds what is open but listens on no port, and marks the applications that do.
+func withOpened(rows []row, list []running, ps map[int]proc) []row {
+	at := map[int]running{}
+	for _, o := range list {
+		if _, alive := ps[o.pid]; alive && o.pid != os.Getpid() {
+			at[o.pid] = o
+		}
+	}
+	rows = slices.Clone(rows)
+	for i, r := range rows {
+		if o, ok := at[r.pid]; ok {
+			rows[i].open, rows[i].app = o.app, o.name
+			delete(at, r.pid)
+		}
+	}
+	for _, o := range list {
+		if _, left := at[o.pid]; left {
+			rows = append(rows, row{pid: o.pid, open: o.app, app: o.name})
+			delete(at, o.pid)
+		}
+	}
+	return rows
 }
 
 func merge(rows []row, ps map[int]proc, docker []row, cwds map[string]string) []row {
 	home := homeDir()
 	published := map[int]bool{}
 	for _, d := range docker {
-		published[d.port] = true
+		published[d.port] = d.port != 0
 	}
 	all := append([]row(nil), docker...)
 	dockerApp := ""
@@ -346,29 +397,56 @@ func merge(rows []row, ps map[int]proc, docker []row, cwds map[string]string) []
 		p := ps[r.pid]
 		r.engine = engineRe.MatchString(p.cmd)
 		// Colima and Lima forward container ports through ssh.
-		if published[r.port] && (r.engine || r.pid == 0 || strings.HasPrefix(path.Base(p.cmd), "ssh")) {
+		if r.port != 0 && published[r.port] && (r.engine || r.pid == 0 || strings.HasPrefix(path.Base(p.cmd), "ssh")) {
 			continue
 		}
 		r.cpu, r.mem, r.start, r.cmd = p.cpu, p.mem, p.start, p.cmd
 		r.cwd = cwds[strconv.Itoa(r.pid)+"|"+p.start]
 		r.host = p.host
+		name := r.app
 		r.kind, r.app = "?", "de otro usuario"
 		if p.cmd != "" {
 			r.kind, r.app = identify(p.cmd, r.cwd, home)
 			if p.system {
 				r.kind, r.app = "sistema", firstWord(p.cmd)
 			}
-			if via, name, target := tunnel(p.cmd, r.port); via != "" {
-				r.via, r.kind, r.app, r.target = via, via, name, target
+			if via, through, target := tunnel(p.cmd, r.port); via != "" && r.port != 0 {
+				r.via, r.kind, r.app, r.target = via, via, through, target
+			}
+			if r.open {
+				r.kind, r.app = "app", name
 			}
 		}
 		all = append(all, r)
 	}
 	sort.SliceStable(all, func(i, j int) bool {
-		if all[i].port != all[j].port {
-			return all[i].port < all[j].port
+		if a, b := all[i], all[j]; a.port != b.port {
+			return b.port == 0 || a.port != 0 && a.port < b.port // without a port, last
+		} else if a.port == 0 && a.app != b.app {
+			return strings.ToLower(a.app) < strings.ToLower(b.app)
 		}
 		return all[i].key() < all[j].key()
 	})
 	return all
+}
+
+var shells = map[string]bool{"sh": true, "bash": true, "zsh": true, "fish": true, "dash": true, "ksh": true, "tcsh": true, "csh": true,
+	"nu": true, "login": true, "tmux": true, "screen": true, "pwsh": true, "sudo": true, "su": true, "script": true}
+
+type terminalProc struct {
+	ppid int
+	name string
+}
+
+// fromTerminal picks what was started by hand: programs whose parent is a shell, not what they start in turn.
+func fromTerminal(ps map[int]terminalProc) []running {
+	isShell := func(name string) bool { return shells[strings.TrimPrefix(path.Base(name), "-")] }
+	var list []running
+	for pid, p := range ps {
+		if parent, ok := ps[p.ppid]; ok && isShell(parent.name) && !isShell(p.name) {
+			list = append(list, running{pid: pid})
+		}
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].pid < list[j].pid })
+	return list
 }

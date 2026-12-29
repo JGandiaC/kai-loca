@@ -156,7 +156,7 @@ Hay tres vistas de los mismos servicios, y las tres comparten selección, panel 
 - **Mapa:** una línea por conexión. Agrupa por origen, «Este Mac» («Este PC» fuera de macOS) y «La red», y los hilos solo doblan en ángulo recto.
 - **Fichas:** cuadrícula de al menos 30 celdas por ficha. Lo del usuario ocupa más que lo de macOS: 3 líneas frente a 2, o 6 frente a 2 en fantasía.
 
-En lista y fichas, el contenido se divide en cuatro grupos, siempre en este orden: Contenedores, Túneles, Procesos, Apps y sistema. Los vacíos no aparecen y cada título lleva su cuenta. Una línea vacía separa cada grupo del anterior. Dentro de cada grupo, los servicios van por número de puerto.
+En lista y fichas, el contenido se divide en cinco grupos, siempre en este orden: Contenedores, Túneles, Procesos, Apps abiertas, Sistema. Los vacíos no aparecen y cada título lleva su cuenta. Una línea vacía separa cada grupo del anterior. Dentro de cada grupo van por número de puerto; lo que no usa puerto, al final, por nombre y con un guion. En el mapa solo sale lo que tiene puerto.
 
 En la lista, puerto, servicio y alcance están siempre. Si hay sitio se añaden, por este orden, destino, tipo y después CPU y memoria junto al panel, o PID y detalle sin él. Los números de puerto se alinean a la derecha. La columna de servicio se ajusta al nombre más largo, con un máximo de 32 celdas. El destino solo aparece si algún puerto se reenvía, y el detalle si le quedan al menos 16 celdas.
 
@@ -188,7 +188,7 @@ Los controles son directos y con chispa: una tecla, una acción, el mismo result
 
 ### Filas de servicio
 - **Hover:** el texto sube un paso de brillo, sin banda, para no confundirse con la selección.
-- **Default:** puerto y nombre encendidos, resto en reposo. En Apps y sistema, puerto y nombre bajan a Verde fósforo normal.
+- **Default:** puerto y nombre encendidos, resto en reposo. En Sistema, puerto y nombre bajan a Verde fósforo normal.
 - **Selected:** banda Barrido a todo el ancho y texto encendido en negrita.
 - **Alcance:** «local» en reposo o «red» en ámbar. El ámbar se mantiene también en la fila seleccionada, y la palabra lleva el significado sin depender del color.
 
@@ -215,7 +215,7 @@ Los controles son directos y con chispa: una tecla, una acción, el mismo result
 ### Criaturas (modo fantasía)
 - **Style:** píxeles dibujados a mano, 12 por 12, dos por celda, con luz arriba y sombra abajo. Cada una vive en su paisaje de 18 por 14: mar al anochecer, cueva con cristales, bosque con luna o montañas al amanecer.
 - **Individuo:** el nombre del servicio decide su color, siempre el mismo.
-- **Lámina:** marco doble en Filete, en Oro si está elegida, con el nombre arriba y el destino abajo. A la derecha, puerto, linaje, alcance y gemas de furia (CPU) y peso (memoria). Contenedor, tortuga; túnel, serpiente; proceso, lobo; app o sistema, gigante dormido.
+- **Lámina:** marco doble en Filete, en Oro si está elegida, con el nombre arriba y el destino abajo. A la derecha, puerto, linaje, alcance y gemas de furia (CPU) y peso (memoria). Contenedor, tortuga; túnel, serpiente; proceso, lobo; app abierta, búho; sistema, gigante dormido.
 - **Dónde:** en el panel y en las fichas del usuario. La lista y el mapa quedan limpios.
 - **Motion:** parpadean al elegirlas y un destello recorre el marco. Respiran, y se mueven olas y estrellas, solo mientras alguien usa loca: a los 30 segundos se quedan quietas.
 
@@ -227,6 +227,7 @@ Para quien no conoce la terminal. No es un tercer disfraz: es otra herramienta, 
 - **Imagen:** las mismas criaturas, como retrato que ayuda a distinguir cada cosa.
 - **Voz:** qué es y qué pasará, sin puertos, procesos ni siglas. Lo técnico, con reiniciar y el registro, vive en «Más opciones».
 - **Acciones:** botones de 44 px con un verbo. Apagar pregunta en la misma fila, con el foco en «No, dejarlo».
+- **Tamaño:** hasta 460 px de ancho o 420 de alto, solo nombre y botones de 34 px; por debajo de 330 desaparece el retrato. Mínimo, 240 por 180. Nada cambia de sitio al pasar el ratón.
 - **State:** apagado, en gris y con «Encender»; ocupado, atenuado; problema, en rojo y con el motivo.
 
 **The Sin Jerga Rule.** Si hay que saber informática para entender una frase de la ventana, la frase está mal.
