@@ -86,8 +86,8 @@ func (u *ui) toggleTheme() {
 	u.say(text, pick("Modo hacker.", "Se abre el bestiario. Las teclas son las mismas."))
 }
 
-// Creatures are drawn pixel by pixel: each cell holds two, one above the other.
-const spriteW, spriteH = 12, 6
+// Creatures are drawn pixel by pixel; art.go gives them colour and a place to live.
+const spriteW = 12
 
 var sprites = [4][]string{
 	{ // a turtle carries its container on its back
@@ -148,61 +148,56 @@ var sprites = [4][]string{
 	},
 }
 
-func pigment(c byte) string {
-	switch c {
-	case 'G':
-		return ink(242, 193, 78, 220)
-	case 'g':
-		return ink(176, 124, 38, 136)
-	case 'S':
-		return ink(190, 184, 210, 146)
-	case 'P':
-		return ink(132, 118, 160, 103)
-	case 'W':
-		return ink(255, 246, 222, 230)
-	case 'V':
-		return ink(236, 84, 68, 203)
-	case 'L':
-		return ink(74, 124, 220, 68)
-	case 'E':
-		return ink(104, 190, 140, 78)
-	case 'e':
-		return ink(58, 128, 96, 29)
-	case 'M':
-		return ink(158, 148, 178, 139)
-	case 'm':
-		return ink(112, 102, 136, 96)
-	}
-	return ink(22, 6, 30, 232) // eyes, mouths
-}
-
-// sprite draws line n of a creature. With the eyes shut, they take the colour beside them.
-func sprite(g, n int, back string, blink bool) string {
-	at := func(x, y int) string {
-		c := sprites[g][y][x]
-		if c == 'O' && blink {
-			c = sprites[g][y][x-1]
-		}
-		if c == '.' {
-			return strings.TrimPrefix(back, "48;")
-		}
-		return pigment(c)
-	}
-	var b strings.Builder
-	last := ""
-	for x := 0; x < spriteW; x++ {
-		style := "\x1b[0;38;" + at(x, 2*n) + ";48;" + at(x, 2*n+1) + "m"
-		if style != last {
-			b.WriteString(style)
-			last = style
-		}
-		b.WriteString("▀")
-	}
-	return b.String()
-}
-
 // blinking tells whether the creature just picked has its eyes shut.
 func (u *ui) blinking() bool {
 	since := u.fx.now.Sub(u.fx.picked)
 	return u.animated() && since > 120*time.Millisecond && since < 270*time.Millisecond
 }
+
+// awakeFor is how long the bestiary keeps moving after the last key or click.
+const awakeFor, ambientTime = 30 * time.Second, 250 * time.Millisecond
+
+// lively tells whether creatures move by themselves: only while somebody seems to be looking.
+func (u *ui) lively() bool {
+	return fantasy && u.animated() && u.fx.now.Sub(u.fx.input) < awakeFor && u.log == nil && (u.view == viewCards || u.wide() || u.info != nil)
+}
+
+// moment is the step of the ambient movement, 0 when everything is still.
+func (u *ui) moment() int {
+	if !u.lively() {
+		return 0
+	}
+	return 1 + u.phase(ambientTime, 240)
+}
+
+// gauge shows a reading as up to five gems.
+func gauge(v float64, steps [5]float64) string {
+	n := 0
+	for _, s := range steps {
+		if v >= s {
+			n++
+		}
+	}
+	return strings.Repeat("■", n) + strings.Repeat("□", 5-n)
+}
+
+func number(s string) float64 {
+	v, _ := strconv.ParseFloat(strings.TrimRight(s, "% MB"), 64)
+	return v
+}
+
+func fury(r row) string   { return gauge(number(r.cpu), [5]float64{0.1, 5, 20, 50, 90}) }
+func weight(r row) string { return gauge(number(r.mem), [5]float64{1, 50, 200, 600, 1500}) }
+
+// health puts in words what Docker knows of a container.
+func health(r row) string {
+	switch {
+	case strings.Contains(r.status, "(healthy)"):
+		return "sana"
+	case strings.Contains(r.status, "(unhealthy)"):
+		return "enferma"
+	}
+	return ""
+}
+
+func species(g int) string { return [...]string{"Tortuga", "Serpiente", "Lobo", "Gigante dormido"}[g] }

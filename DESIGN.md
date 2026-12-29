@@ -77,7 +77,7 @@ components:
 
 ## Overview
 
-loca tiene dos mundos sobre una misma herramienta. El **modo hacker** es el principal y el que abre por defecto. El **modo fantasía** se activa con «t». Comparten vistas, posiciones, teclas y datos; cambian color, palabras e ilustración. Salvo donde se indica, este documento describe el modo hacker.
+loca tiene dos mundos de terminal y una ventana sencilla sobre una misma herramienta. El **modo hacker** es el principal y el que abre por defecto. El **modo fantasía** se activa con «t». Comparten vistas, posiciones, teclas y datos; cambian color, palabras e ilustración. Salvo donde se indica, este documento describe el modo hacker.
 
 **Creative North Star: "La terminal de fósforo"**
 
@@ -213,11 +213,23 @@ Los controles son directos y con chispa: una tecla, una acción, el mismo result
 - **Motion:** al elegir, un punto de luz recorre el hilo una vez en 450 ms.
 
 ### Criaturas (modo fantasía)
-- **Style:** píxeles dibujados a mano, 12 por 12, dos por celda. Contenedor, tortuga; túnel, serpiente; proceso, lobo; app o sistema, gigante dormido.
+- **Style:** píxeles dibujados a mano, 12 por 12, dos por celda, con luz arriba y sombra abajo. Cada una vive en su paisaje de 18 por 14: mar al anochecer, cueva con cristales, bosque con luna o montañas al amanecer.
+- **Individuo:** el nombre del servicio decide su color, siempre el mismo.
+- **Lámina:** marco doble en Filete, en Oro si está elegida, con el nombre arriba y el destino abajo. A la derecha, puerto, linaje, alcance y gemas de furia (CPU) y peso (memoria). Contenedor, tortuga; túnel, serpiente; proceso, lobo; app o sistema, gigante dormido.
 - **Dónde:** en el panel y en las fichas del usuario. La lista y el mapa quedan limpios.
-- **Motion:** parpadean una vez al elegirlas. En reposo están quietas.
+- **Motion:** parpadean al elegirlas y un destello recorre el marco. Respiran, y se mueven olas y estrellas, solo mientras alguien usa loca: a los 30 segundos se quedan quietas.
 
 **The Conjuro Literal Rule.** La acción puede llamarse «desterrar», pero su pregunta dice «Se parará y liberará la puerta 8025».
+
+### Ventana sencilla
+Para quien no conoce la terminal. No es un tercer disfraz: es otra herramienta, con menos cosas.
+- **Style:** letra del sistema a 17 px, banda verde (`#0b5d36`) con una frase que resume la situación, y una sola lista. Sigue el tema claro u oscuro del equipo.
+- **Imagen:** las mismas criaturas, como retrato que ayuda a distinguir cada cosa.
+- **Voz:** qué es y qué pasará, sin puertos, procesos ni siglas. Lo técnico, con reiniciar y el registro, vive en «Más opciones».
+- **Acciones:** botones de 44 px con un verbo. Apagar pregunta en la misma fila, con el foco en «No, dejarlo».
+- **State:** apagado, en gris y con «Encender»; ocupado, atenuado; problema, en rojo y con el motivo.
+
+**The Sin Jerga Rule.** Si hay que saber informática para entender una frase de la ventana, la frase está mal.
 
 ### Interruptores de modo
 - **Style:** a la derecha de la cabecera: «c en vela», «a efectos» y «b ahorro».
@@ -231,7 +243,7 @@ Los controles son directos y con chispa: una tecla, una acción, el mismo result
 - **Sin color real:** si la terminal no declara color de 24 bits, los apagados usan grises de la paleta de 256.
 - **Modo ahorro:** apaga todos los efectos y el refresco automático, y muestra la hora de los últimos datos.
 
-**The Reposo Absoluto Rule.** Sin cambios no hay movimiento. Todo efecto responde a un hecho y termina solo; nada parpadea ni gira de fondo.
+**The Reposo Absoluto Rule.** Sin nadie delante no hay movimiento. Todo efecto responde a un hecho y termina solo; nada parpadea ni gira de fondo.
 
 ### Filtro
 - **Style:** ocupa la cabecera: etiqueta en reposo, texto encendido, cursor de bloque «█» y cuenta de resultados.
@@ -240,6 +252,11 @@ Los controles son directos y con chispa: una tecla, una acción, el mismo result
 ### Confirmación
 - **Style:** pregunta en la línea de estado con el nombre del servicio y todos los puertos que se liberan. Ámbar para parar y reiniciar, rojo en negrita para forzar.
 - **State:** el pie cambia a «s confirmar» y «otra tecla cancelar». Cancelar es siempre la opción por defecto.
+
+### Logs
+- **Style:** ocupan el contenido del panel; cabecera, estado y pie se quedan. Rojo si la línea habla de un error, ámbar si es un aviso.
+- **State:** «en directo» sigue el final; al subir, «en pausa» y lo que lees no se mueve.
+- Ninguna acción de loca saca al usuario de loca.
 
 ### Panel del servicio
 - **Style:** nombre encendido arriba y cuatro secciones con traza: Recorrido, Abrir, Consumo y Ficha. Etiquetas de 10 celdas; los valores largos continúan alineados en la línea siguiente.

@@ -44,6 +44,8 @@ type scanner struct {
 	docker    []row
 	dockerErr error
 	age       int
+	ps        map[int]proc
+	psAge     int
 }
 
 func run(timeout time.Duration, name string, args ...string) (string, error) {
@@ -52,6 +54,7 @@ func run(timeout time.Duration, name string, args ...string) (string, error) {
 	c := exec.CommandContext(ctx, name, args...)
 	c.Env = append(os.Environ(), "LC_ALL=C")
 	c.WaitDelay = time.Second
+	quiet(c)
 	out, err := c.Output()
 	if ctx.Err() != nil {
 		return "", errors.New(name + ": sin respuesta")
@@ -286,7 +289,9 @@ func (s *scanner) scan(force bool) ([]row, error) {
 	// The docker CLI is the costly part: ask only when ports change, or every 5th pass.
 	dockerDone := make(chan struct{})
 	s.age++
-	if now := strings.Join(sig, " "); force || now != s.listeners || s.age >= 5 {
+	now := strings.Join(sig, " ")
+	changed := force || now != s.listeners
+	if changed || s.age >= 5 {
 		s.listeners, s.age = now, 0
 		go func() {
 			defer close(dockerDone)
@@ -303,17 +308,22 @@ func (s *scanner) scan(force bool) ([]row, error) {
 		close(dockerDone)
 	}
 
-	ps := map[int]proc{}
-	if len(pids) > 0 {
-		ps = processes(pids)
-	}
-	s.loadOrigins(ps)
-	for pid, p := range ps {
-		p.host = s.host[strconv.Itoa(pid)+"|"+p.start]
-		ps[pid] = p
+	// Reading the processes is the other costly part: with the same ports, one pass out of three.
+	s.psAge++
+	if changed || s.psAge >= 3 {
+		s.psAge = 0
+		s.ps = map[int]proc{}
+		if len(pids) > 0 {
+			s.ps = processes(pids)
+		}
+		s.loadOrigins(s.ps)
+		for pid, p := range s.ps {
+			p.host = s.host[strconv.Itoa(pid)+"|"+p.start]
+			s.ps[pid] = p
+		}
 	}
 	<-dockerDone
-	return merge(rows, ps, s.docker, s.cwd), nil
+	return merge(rows, s.ps, s.docker, s.cwd), nil
 }
 
 func merge(rows []row, ps map[int]proc, docker []row, cwds map[string]string) []row {

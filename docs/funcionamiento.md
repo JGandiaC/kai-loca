@@ -73,18 +73,36 @@ sequenceDiagram
 - Si el proceso sigue vivo a los 3 segundos, loca lo dice y sugiere `K`. Nunca fuerza por su cuenta.
 - Los nombres se limpian de caracteres de control antes de mostrarlos.
 
+## La ventana sencilla
+
+La ventana es una página que loca se sirve a sí misma en `127.0.0.1`, en un puerto al azar. En macOS se muestra en una ventana nativa mediante `osascript`; en Windows y Linux, en un navegador sin pestañas ni barra de direcciones.
+
+Como desde ella se pueden apagar programas, loca no se fía de nadie más, ni siquiera de otras webs abiertas en el mismo equipo:
+
+- Toda petición necesita una clave que solo tiene esa ventana. La dirección inicial lleva un pase de un solo uso, y la ventana lo cambia por la clave.
+- Se rechazan las peticiones con otro nombre de equipo o de otro origen.
+- Lo del sistema y el motor de Docker se protegen en loca, no solo escondiendo el botón.
+- La página no carga nada de internet.
+
+loca termina al cerrar la ventana, y la ventana se cierra si loca termina. En un navegador, a los 20 segundos de quedarse sin nadie conectado.
+
+## En vela
+
+En macOS, `caffeinate -d -i -m -u -s` impide que el equipo se duerma, pero no cuenta como actividad: Teams mira cuánto hace del último movimiento de ratón o teclado. Por eso hay un segundo ayudante que consulta ese tiempo una vez por minuto y, si pasa de dos, mueve el puntero un píxel y lo devuelve. Después comprueba que el contador ha vuelto a cero, y solo entonces loca dice que sigues disponible. Windows hace lo mismo con su propia API.
+
 ## Cuánto gasta
 
 El coste está en preguntar, no en dibujar:
 
-- Los puertos se consultan cada 3 segundos. Docker, solo si cambian los puertos o una de cada cinco veces.
+- Los puertos se consultan cada 3 segundos; tras un minuto sin tocar el panel, cada 15. La ventana, cada 30 si está oculta. Los procesos, solo si cambian los puertos o una de cada tres veces; Docker, una de cada cinco.
 - La carpeta y la app de un proceso se buscan una vez, cuando aparece.
 - La pantalla solo se escribe si algo ha cambiado.
+- Los logs se leen solo mientras están abiertos. Se dibujan como mucho diez veces por segundo y se guardan las últimas 2000 líneas.
 - En modo ahorro no hay consultas automáticas. Al pulsar una tecla se actualizan los datos si tienen más de 5 segundos, y el pie muestra la hora de la última lectura.
 
 ## Los efectos
 
-Cada efecto responde a algo que ha pasado y termina solo. Sin cambios, no hay movimiento.
+Cada efecto responde a algo que ha pasado y termina solo. Sin cambios, no hay movimiento, con una excepción: en modo fantasía las criaturas respiran cuatro veces por segundo mientras usas loca, y paran a los 30 segundos sin teclas ni clics.
 
 | Efecto | Cuándo | Duración |
 |--------|--------|----------|

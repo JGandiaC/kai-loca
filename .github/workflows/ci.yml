@@ -33,3 +33,7 @@ jobs:
         run: pip install pywinpty==2.0.15
       - name: Panel en una terminal real
         run: python .github/humo.py
+      - name: Icono y ventana
+        run: |
+          ./loca.exe --shortcut
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a python .github/ventana.py; else python .github/ventana.py; fi

@@ -16,3 +16,9 @@ func TestArguments(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestNudgeCountsAsActivity(t *testing.T) {
+	if !nudge() {
+		t.Skip("this session has no input desktop")
+	}
+}

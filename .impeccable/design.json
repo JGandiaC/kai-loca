@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T15:40:44+00:00",
+  "generatedAt": "2026-12-29T19:47:36+00:00",
   "title": "Design System: loca",
   "extensions": {
     "colorMeta": {
@@ -448,8 +448,13 @@
         "section": "components"
       },
       {
+        "name": "The Sin Jerga Rule",
+        "body": "Si hay que saber informática para entender una frase de la ventana, la frase está mal.",
+        "section": "components"
+      },
+      {
         "name": "The Reposo Absoluto Rule",
-        "body": "Sin cambios no hay movimiento. Todo efecto responde a un hecho y termina solo; nada parpadea ni gira de fondo.",
+        "body": "Sin nadie delante no hay movimiento. Todo efecto responde a un hecho y termina solo; nada parpadea ni gira de fondo.",
         "section": "components"
       },
       {

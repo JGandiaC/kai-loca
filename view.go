@@ -282,6 +282,14 @@ func (u *ui) hints(rows []row) string {
 	switch {
 	case u.confirm != nil:
 		keys = []hint{{"s", "confirmar", "s"}, {"otra tecla", "cancelar", "n"}}
+	case u.log != nil:
+		add("r", pick("reiniciar", "renacer"))
+		add("k", "subir")
+		add("j", "bajar")
+		if u.log.up > 0 {
+			add("G", "al final")
+		}
+		keys = append(keys, hint{"q", "volver", "q"})
 	case u.info != nil:
 		add("o", pick("web", "portal"))
 		if u.info.host != "" {
@@ -451,15 +459,19 @@ func (u *ui) panel(r row, w int) []panelLine {
 		about += ", proyecto " + r.project
 	}
 	out := []panelLine{{parts: []span{{strong, r.app}}}, {parts: []span{{muted, about}}}}
-	if fantasy && w >= spriteW+16 {
-		beside := [spriteH][]span{1: {{strong, "  " + r.app}}, 2: {{muted, "  " + about}},
-			3: {{heading, "  " + strings.TrimSuffix(groupName(group(r)), "s") + ", puerta " + strconv.Itoa(r.port)}}}
-		if group(r) == 3 {
-			beside[3] = []span{{heading, "  Gigante dormido, puerta " + strconv.Itoa(r.port)}}
+	if fantasy && w >= sceneW+16 {
+		pic := paint18(group(r), seed(r.app), u.moment(), u.blinking())
+		beside := [sceneH][]span{{}, {{strong, "  " + r.app}}, {{muted, "  " + about}}, {{heading, "  " + species(group(r))}},
+			{{heading, "  Puerta " + strconv.Itoa(r.port)}}}
+		if r.cid == "" && r.cpu != "" {
+			beside[5] = []span{{warning, "  " + fury(r)}, {muted, " furia"}}
+			beside[6] = []span{{keyTone, "  " + weight(r)}, {muted, " peso"}}
+		} else if h := health(r); h != "" {
+			beside[5] = []span{{text, "  Está " + h}}
 		}
 		out = nil
 		for n, parts := range beside {
-			out = append(out, panelLine{raw: sprite(group(r), n, bgPanel, u.blinking()), rawW: spriteW, parts: parts})
+			out = append(out, panelLine{raw: pic.line(n), rawW: sceneW, parts: parts})
 		}
 	}
 	out = append(append(out, section(pick("Recorrido", "Senda"))...), u.route(r)...)
@@ -611,6 +623,8 @@ func (u *ui) frame() []string {
 	draw := map[int]func([]row, int, int, int) []string{viewList: u.table, viewMap: u.routes, viewCards: u.grid}[u.view]
 	position := ""
 	switch {
+	case u.log != nil:
+		out = append(out, u.logLines(space)...)
 	case u.info != nil:
 		out = append(out, u.drawPanel(*u.info, 0, y, u.w, space)...)
 	case u.loading():
@@ -637,7 +651,7 @@ func (u *ui) frame() []string {
 	default:
 		out = append(out, draw(rows, y, u.w, space)...)
 	}
-	if u.info == nil && u.overflows(rows, space) {
+	if u.info == nil && u.log == nil && u.overflows(rows, space) {
 		position = fmt.Sprintf("%d de %d ", u.idx+1, len(rows))
 	}
 	if u.eco && !u.scanned.IsZero() && u.info == nil && u.confirm == nil {

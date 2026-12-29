@@ -28,6 +28,7 @@ type effects struct {
 	trail  map[string]time.Time // rows the selection has just left
 	born   map[string]time.Time // services that have just appeared
 	picked time.Time            // last change of selection
+	input  time.Time            // last key or click
 }
 
 func (u *ui) animated() bool { return u.fx.on && !u.eco }
@@ -208,24 +209,42 @@ func (u *ui) toggleAwake() {
 		return
 	}
 	u.awake = v
-	u.say(text, pick("En vela: "+theMachine()+" no se dormirá mientras loca siga abierto.", "Vigilia: "+theMachine()+" no dormirá mientras loca siga abierto."))
-	if v.done == nil {
-		return
-	}
+	u.say(text, pick("En vela: ", "Vigilia: ")+theMachine()+" no se dormirá mientras loca siga abierto.")
 	go func() {
-		<-v.done
-		u.events <- func() {
-			if u.awake == v {
-				u.awake = nil
-				u.say(warning, "La vela se ha apagado: "+theMachine()+" ya puede dormir.")
+		for {
+			select {
+			case ok := <-v.present:
+				u.events <- func() {
+					if u.awake == v {
+						u.tellPresence(ok)
+					}
+				}
+			case <-v.done: // never, where it cannot end by itself
+				u.events <- func() {
+					if u.awake == v {
+						u.stopAwake()
+						u.say(warning, "La vela se ha apagado: "+theMachine()+" ya puede dormir.")
+					}
+				}
+				return
+			case <-v.over:
+				return
 			}
 		}
 	}()
 }
 
+func (u *ui) tellPresence(ok bool) {
+	if ok {
+		u.say(text, pick("En vela: ", "Vigilia: ")+theMachine()+" no se dormirá y Teams te verá disponible.")
+		return
+	}
+	u.say(warning, "En vela, pero Teams puede verte ausente. "+presenceHint(false))
+}
+
 func (u *ui) stopAwake() {
 	if u.awake != nil {
-		u.awake.stop()
+		u.awake.end()
 		u.awake = nil
 	}
 }
