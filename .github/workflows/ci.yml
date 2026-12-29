@@ -42,10 +42,6 @@ jobs:
           python -m unittest discover -v portable
           python portable/loca.py --list
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a python .github/ventana.py python portable/loca.py; else python .github/ventana.py python portable/loca.py; fi
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.8"
-        if: runner.os == 'Linux'
       - name: Portable con el Python más antiguo admitido
         if: runner.os == 'Linux'
-        run: python -m unittest discover portable
+        run: docker run --rm -v "$PWD:/loca" -w /loca python:3.8-slim python -m unittest discover -v portable
