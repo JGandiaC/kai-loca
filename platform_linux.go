@@ -1,0 +1,209 @@
+package main
+
+import (
+	"bytes"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"net/netip"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Everything comes from /proc, so not even ps is needed.
+
+type socket struct {
+	row
+	inode string
+}
+
+func parseProcNet(out string) []socket {
+	var list []socket
+	for _, l := range strings.Split(out, "\n") {
+		f := strings.Fields(l)
+		if len(f) < 10 || f[3] != "0A" { // 0A is LISTEN
+			continue
+		}
+		host, port, _ := strings.Cut(f[1], ":")
+		raw, err := hex.DecodeString(host)
+		n, err2 := strconv.ParseUint(port, 16, 16)
+		if err != nil || err2 != nil {
+			continue
+		}
+		// The kernel prints each 32-bit word of the address in host order.
+		for i := 0; i+4 <= len(raw); i += 4 {
+			binary.NativeEndian.PutUint32(raw[i:], binary.BigEndian.Uint32(raw[i:]))
+		}
+		addr, ok := netip.AddrFromSlice(raw)
+		if ok {
+			list = append(list, socket{row{port: int(n), bind: bindName(addr)}, f[9]})
+		}
+	}
+	return list
+}
+
+var inodeOwner = map[string]int{} // 0 when it cannot be seen
+
+func listeners() ([]row, error) {
+	var found []socket
+	var failed error
+	for _, f := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {
+		b, err := os.ReadFile(f)
+		if err != nil && !errors.Is(err, os.ErrNotExist) { // no tcp6 without IPv6
+			failed = err
+		}
+		found = append(found, parseProcNet(string(b))...)
+	}
+	if found == nil && failed != nil {
+		return nil, failed
+	}
+	// Looking through every open file is the costly part: only when a socket is new or lost its owner.
+	fresh, stale := map[string]int{}, false
+	for _, s := range found {
+		pid, known := inodeOwner[s.inode]
+		if !known || pid != 0 && started(pid) == "" {
+			stale = true
+		}
+		fresh[s.inode] = pid
+	}
+	if stale {
+		for k := range fresh {
+			fresh[k] = 0
+		}
+		findOwners(fresh)
+	}
+	inodeOwner = fresh
+	var rows []row
+	seen := map[string]int{}
+	for _, s := range found {
+		s.pid = fresh[s.inode]
+		rows = addRow(rows, seen, s.row)
+	}
+	return rows, nil
+}
+
+func findOwners(owner map[string]int) {
+	dirs, _ := filepath.Glob("/proc/[0-9]*")
+	for _, d := range dirs {
+		pid, _ := strconv.Atoi(filepath.Base(d))
+		fds, err := os.ReadDir(d + "/fd")
+		if err != nil {
+			continue
+		}
+		for _, fd := range fds {
+			link, _ := os.Readlink(d + "/fd/" + fd.Name())
+			inode, ok := strings.CutPrefix(link, "socket:[")
+			if !ok {
+				continue
+			}
+			inode = strings.TrimSuffix(inode, "]")
+			// Workers share the socket of their parent: the oldest is the one to act on.
+			if p, wanted := owner[inode]; wanted && (p == 0 || pid < p) {
+				owner[inode] = pid
+			}
+		}
+	}
+}
+
+const ticks = 100 // USER_HZ, the same on every Linux architecture Go supports
+
+var bootTime = sync.OnceValue(func() time.Time {
+	b, _ := os.ReadFile("/proc/stat")
+	_, after, _ := strings.Cut(string(b), "\nbtime ")
+	line, _, _ := strings.Cut(after, "\n")
+	s, _ := strconv.ParseInt(strings.TrimSpace(line), 10, 64)
+	return time.Unix(s, 0)
+})
+
+// stat returns the fields of /proc/pid/stat after the name, which may contain spaces.
+func stat(pid int) []string {
+	b, _ := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	i := bytes.LastIndexByte(b, ')')
+	if i < 0 {
+		return nil
+	}
+	if f := strings.Fields(string(b[i+1:])); len(f) > 21 && f[0] != "Z" {
+		return f
+	}
+	return nil
+}
+
+func bornAt(f []string) time.Time {
+	n, _ := strconv.ParseInt(f[19], 10, 64)
+	return bootTime().Add(time.Duration(n) * time.Second / ticks)
+}
+
+func started(pid int) string {
+	f := stat(pid)
+	if f == nil {
+		return ""
+	}
+	return bornAt(f).Format(startLayout)
+}
+
+func processes(pids []int) map[int]proc {
+	ps := map[int]proc{}
+	for _, pid := range pids {
+		f := stat(pid)
+		if f == nil {
+			continue
+		}
+		dir := "/proc/" + strconv.Itoa(pid)
+		cmd, _ := os.ReadFile(dir + "/cmdline")
+		text := strings.TrimSpace(clean(string(bytes.ReplaceAll(cmd, []byte{0}, []byte{' '}))))
+		if text == "" {
+			name, _ := os.ReadFile(dir + "/comm")
+			text = strings.TrimSpace(clean(string(name)))
+		}
+		user, _ := strconv.ParseInt(f[11], 10, 64)
+		system, _ := strconv.ParseInt(f[12], 10, 64)
+		pages, _ := strconv.ParseUint(f[21], 10, 64)
+		born := bornAt(f)
+		start := born.Format(startLayout)
+		ps[pid] = proc{
+			cpu:   cpuPercent(strconv.Itoa(pid)+"|"+start, time.Duration(user+system)*time.Second/ticks, born),
+			mem:   megabytes(pages * uint64(os.Getpagesize())),
+			start: start,
+			cmd:   text,
+		}
+	}
+	return ps
+}
+
+// origins knows no app to bring to the front: Linux desktops have no common way to do it.
+func origins(pids []int) (cwd, host map[int]string) {
+	cwd = map[int]string{}
+	for _, pid := range pids {
+		if dir, err := os.Readlink("/proc/" + strconv.Itoa(pid) + "/cwd"); err == nil {
+			cwd[pid] = dir
+		}
+	}
+	return cwd, nil
+}
+
+func openURL(url string) error {
+	_, err := run(10*time.Second, "xdg-open", url)
+	return err
+}
+
+func openApp(string) error { return errors.ErrUnsupported }
+
+func keepAwake() (*vigil, error) {
+	// cat waits on a pipe held by loca, so the lock ends with loca, even if loca is killed.
+	c := exec.Command("systemd-inhibit", "--what=idle:sleep", "--who=loca", "--why=En vela", "cat")
+	hold, err := c.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := c.Start(); err != nil {
+		return nil, err
+	}
+	done := make(chan struct{})
+	go func() { c.Wait(); close(done) }()
+	return &vigil{func() { hold.Close() }, done}, nil
+}

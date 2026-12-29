@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"strconv"
 	"strings"
 	"time"
@@ -200,23 +199,25 @@ func (u *ui) setEco(on bool) {
 func (u *ui) toggleAwake() {
 	if u.awake != nil {
 		u.stopAwake()
-		u.say(text, pick("Fin de la vela: el Mac ya puede dormir.", "Fin de la vigilia: el Mac ya puede dormir."))
+		u.say(text, pick("Fin de la vela: ", "Fin de la vigilia: ")+theMachine()+" ya puede dormir.")
 		return
 	}
-	// -w ends caffeinate with loca, even if loca is killed.
-	c := exec.Command("caffeinate", "-d", "-i", "-m", "-u", "-s", "-w", strconv.Itoa(os.Getpid()))
-	if err := c.Start(); err != nil {
-		u.say(danger, "No se pudo iniciar caffeinate: "+err.Error())
+	v, err := keepAwake()
+	if err != nil {
+		u.say(danger, "No se pudo mantener despierto "+theMachine()+": "+err.Error())
 		return
 	}
-	u.awake = c
-	u.say(text, pick("En vela: pantalla y Mac despiertos mientras loca siga abierto.", "Vigilia: el Mac no dormirá mientras loca siga abierto."))
+	u.awake = v
+	u.say(text, pick("En vela: "+theMachine()+" no se dormirá mientras loca siga abierto.", "Vigilia: "+theMachine()+" no dormirá mientras loca siga abierto."))
+	if v.done == nil {
+		return
+	}
 	go func() {
-		c.Wait()
+		<-v.done
 		u.events <- func() {
-			if u.awake == c {
+			if u.awake == v {
 				u.awake = nil
-				u.say(warning, "caffeinate se ha cerrado: el Mac ya puede dormir.")
+				u.say(warning, "La vela se ha apagado: "+theMachine()+" ya puede dormir.")
 			}
 		}
 	}()
@@ -224,7 +225,7 @@ func (u *ui) toggleAwake() {
 
 func (u *ui) stopAwake() {
 	if u.awake != nil {
-		u.awake.Process.Kill()
+		u.awake.stop()
 		u.awake = nil
 	}
 }

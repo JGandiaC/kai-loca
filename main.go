@@ -1,4 +1,4 @@
-// loca lists the TCP services listening on this Mac and lets you act on them.
+// loca lists the TCP services listening on this machine and lets you act on them.
 package main
 
 import (
@@ -18,7 +18,7 @@ const help = `loca - servicios locales por puerto
 
   loca                 panel interactivo
   loca --list, -l      imprime la tabla y sale
-  loca --awake, -c     abre el panel sin dejar dormir al Mac (caffeinate -d -i -m -u -s)
+  loca --awake, -c     abre el panel sin dejar dormir al equipo
   loca --no-anim, -a   abre el panel sin efectos
   loca --fantasy, -f   abre el panel en modo fantasía
   loca --map, --cards  abre el panel en el mapa o en las fichas
@@ -57,7 +57,7 @@ type ui struct {
 	fx        effects
 	busy      int // actions in progress
 	eco       bool
-	awake     *exec.Cmd // caffeinate while it runs
+	awake     *vigil // while the machine is kept awake
 	tick      *time.Ticker
 	scanned   time.Time
 	zones     []zone
@@ -101,18 +101,14 @@ func main() {
 			os.Exit(2)
 		}
 	}
-	saved, err := stty("-g")
+	undo, err := rawTerminal()
 	if err != nil {
 		fatal(errors.New("necesita una terminal; usa loca --list"))
 	}
-	if _, err := stty("-icanon", "-echo", "-isig", "min", "1", "time", "0"); err != nil {
-		fatal(err)
-	}
-	restore := func() {
+	defer func() {
 		fmt.Print(leave)
-		stty(strings.TrimSpace(saved))
-	}
-	defer restore()
+		undo()
+	}()
 	fmt.Print(enter)
 	u.tick = time.NewTicker(scanEvery)
 	if awake {
@@ -141,19 +137,9 @@ func fatal(err error) {
 	os.Exit(1)
 }
 
-func stty(args ...string) (string, error) {
-	c := exec.Command("stty", args...)
-	c.Stdin = os.Stdin
-	out, err := c.Output()
-	return string(out), err
-}
-
 func (u *ui) resize() {
-	u.w, u.h = 80, 24
-	out, _ := stty("size")
-	var h, w int
-	if n, _ := fmt.Sscan(out, &h, &w); n == 2 && h > 0 && w > 0 {
-		u.w, u.h = w, h
+	if u.w, u.h = terminalSize(); u.w <= 0 || u.h <= 0 {
+		u.w, u.h = 80, 24
 	}
 	u.last = ""
 }
@@ -177,8 +163,7 @@ func (u *ui) loop() {
 	}()
 	term := make(chan os.Signal, 1)
 	signal.Notify(term, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGINT)
-	winch := make(chan os.Signal, 1)
-	signal.Notify(winch, syscall.SIGWINCH)
+	winch := resized()
 
 	u.resize()
 	u.refresh(true)
@@ -447,18 +432,18 @@ func (u *ui) key(k string) {
 
 // open shows the service in the browser ("o") or brings its app to the front ("g").
 func (u *ui) open(r row, k string) {
-	args, name := []string{url(r)}, url(r)
+	name, open := url(r), func() error { return openURL(url(r)) }
 	if k == "g" {
 		if r.host == "" {
 			u.say(warning, r.app+" no tiene ninguna app que abrir.")
 			return
 		}
-		args, name = []string{"-a", r.host}, appName(r.host)
+		name, open = appName(r.host), func() error { return openApp(r.host) }
 	}
 	u.busy++
 	u.say(muted, "Abriendo "+name+"…")
 	go func() {
-		_, err := run(10*time.Second, "open", args...)
+		err := open()
 		u.events <- func() {
 			u.busy--
 			u.say(text, "Abierto "+name+".")
@@ -523,27 +508,18 @@ func act(r row, verb string) error {
 
 func killProcess(r row, force bool) error {
 	if r.pid <= 1 || r.start == "" {
-		return errors.New("proceso no identificado")
+		return errDenied
 	}
 	// The pid may have been reused since the last scan.
-	out, _ := run(5*time.Second, "ps", "-o", "lstart=", "-p", strconv.Itoa(r.pid))
-	if strings.Join(strings.Fields(out), " ") != r.start {
+	if started(r.pid) != r.start {
 		return errors.New("el proceso ya no existe")
 	}
-	sig := syscall.SIGTERM
-	if force {
-		sig = syscall.SIGKILL
-	}
-	if err := syscall.Kill(r.pid, sig); err != nil {
-		if err == syscall.EPERM {
-			return errors.New("sin permisos; prueba con sudo loca")
-		}
+	if err := terminate(r.pid, force); err != nil {
 		return err
 	}
 	for i := 0; i < 30; i++ {
 		time.Sleep(100 * time.Millisecond)
-		// A zombie has already exited; only its parent has not collected it yet.
-		if stat, err := run(time.Second, "ps", "-o", "stat=", "-p", strconv.Itoa(r.pid)); syscall.Kill(r.pid, 0) == syscall.ESRCH || err == nil && strings.HasPrefix(stat, "Z") {
+		if started(r.pid) != r.start {
 			return nil
 		}
 	}

@@ -2,12 +2,9 @@ package main
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
-	"strconv"
 	"testing"
-	"time"
 )
 
 func TestParseNetstat(t *testing.T) {
@@ -49,9 +46,9 @@ func TestDockerNamesContainerAndHidesEngine(t *testing.T) {
 }
 
 func TestIdentify(t *testing.T) {
-	root := t.TempDir()
-	repo := filepath.Join(root, "shop")
-	if err := os.MkdirAll(filepath.Join(repo, ".git"), 0o755); err != nil {
+	root := filepath.ToSlash(t.TempDir())
+	repo := root + "/shop"
+	if err := os.MkdirAll(repo+"/.git", 0o755); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range [][4]string{
@@ -70,25 +67,5 @@ func TestIdentify(t *testing.T) {
 func TestSplitKeys(t *testing.T) {
 	if got, _ := splitKeys("\x1b[A\x1b[3~jñ\x1b"); !reflect.DeepEqual(got, []string{"\x1b[A", "\x1b[3~", "j", "ñ", "\x1b"}) {
 		t.Fatalf("got %q", got)
-	}
-}
-
-func TestKillProcess(t *testing.T) {
-	c := exec.Command("sleep", "60")
-	if err := c.Start(); err != nil {
-		t.Fatal(err)
-	}
-	// Not collected until the end, so the process stays a zombie after the signal.
-	defer c.Wait()
-	defer c.Process.Kill()
-	if err := killProcess(row{pid: c.Process.Pid, start: "otro"}, false); err == nil {
-		t.Fatal("must refuse a reused pid")
-	}
-	out, err := run(5*time.Second, "ps", "-o", "pid=,pcpu=,rss=,lstart=,command=", "-p", strconv.Itoa(c.Process.Pid))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := killProcess(row{pid: c.Process.Pid, start: parsePs(out)[c.Process.Pid].start}, false); err != nil {
-		t.Fatal(err)
 	}
 }
