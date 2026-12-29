@@ -2,7 +2,7 @@
 """Genera docs/img/banner.svg: el mismo dibujo en los dos mundos, y un barrido que pasa de uno a otro.
 
 Uso, desde la raíz del repo:  python3 docs/demo/banner.py
-Las criaturas salen de theme.go. Todo es CSS, sin scripts ni fuentes externas, para que GitHub lo anime.
+Las criaturas salen de theme.go, y sus colores, de art.go. Todo es CSS, sin scripts ni fuentes externas, para que GitHub lo anime.
 """
 import pathlib, re
 
@@ -17,10 +17,10 @@ LETRAS = {
 }
 
 tema = (RAIZ / "theme.go").read_text()
-bloque = tema[tema.index("var sprites"):tema.index("func pigment")]
+bloque = tema[tema.index("var sprites"):tema.index("// blinking")]
 filas = re.findall(r'"([.A-Za-z]{12})"', bloque)
 CRIATURAS = [filas[i:i + 12] for i in range(0, 48, 12)]
-PIGMENTO = {m[0]: "#%02x%02x%02x" % tuple(map(int, m[1:4])) for m in re.findall(r"case '(\w)':\s+return ink\((\d+), (\d+), (\d+)", tema)}
+PIGMENTO = {m[0]: "#%02x%02x%02x" % tuple(map(int, m[1:4])) for m in re.findall(r"'(\w)': \{(\d+), (\d+), (\d+)\}", (RAIZ / "art.go").read_text().split("var coats")[0])}
 
 HACKER = dict(id="h", fondo="#080808", letra="#87d787", sombra="#005f00", hilo="#008700", texto="#afffaf", suave="#5faf5f", luz="#afffaf")
 FANTASIA = dict(id="f", fondo="#32113f", letra="#f2c14e", sombra="#1f3f93", hilo="#8a5aa0", texto="#fff6de", suave="#d9d3e6", luz="#f2c14e")

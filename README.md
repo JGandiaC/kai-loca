@@ -2,7 +2,7 @@
 
 ![loca: quién ocupa cada puerto, a dónde lleva y cómo pararlo](docs/img/banner.svg)
 
-Qué app o contenedor ocupa cada puerto de tu equipo, a dónde lleva y cómo pararlo. En una terminal, con teclado o ratón, para macOS, Linux y Windows.
+Qué app o contenedor ocupa cada puerto de tu equipo, a dónde lleva y cómo pararlo. En una terminal, con teclado o ratón, o en una ventana sencilla para quien nunca ha visto una. Para macOS, Linux y Windows.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/panel.png">
@@ -35,6 +35,14 @@ go build -ldflags="-s -w" -o loca.exe .
 
 Es un solo binario sin dependencias. Al cerrarlo no deja nada en marcha. Para compilar desde otro sistema: `GOOS=windows GOARCH=amd64 go build -o loca.exe .`
 
+### Un icono para quien no usa la terminal
+
+```sh
+./loca --shortcut
+```
+
+Crea una app en `~/Applications` en macOS, una entrada en el menú de aplicaciones en Linux o un acceso directo en el escritorio en Windows. Abre directamente la [ventana sencilla](#ventana-sencilla).
+
 ### Qué cambia en cada sistema
 
 | | macOS | Linux | Windows |
@@ -42,6 +50,7 @@ Es un solo binario sin dependencias. Al cerrarlo no deja nada en marcha. Para co
 | Ver puertos, contenedores y túneles | sí | sí | sí |
 | `x` parar un proceso | SIGTERM | SIGTERM | solo programas con ventana; el resto, con `K` |
 | `g` abrir la app del servicio | sí | no | no |
+| Ventana sencilla | ventana propia | Chrome, Chromium, Edge o Brave sin pestañas; si no hay, el navegador | Edge o Chrome sin pestañas |
 | `c` en vela | `caffeinate` | `systemd-inhibit` | API de Windows |
 | `o` abrir la web | sí | con `xdg-open` | sí |
 | Procesos de otros usuarios | se ven; pararlos pide `sudo` | se ve el puerto; el resto pide `sudo` | se ve el nombre; el resto pide administrador |
@@ -92,6 +101,8 @@ En fichas, las flechas se mueven también en horizontal.
 | Lobo | un proceso | anda despierto y por su cuenta |
 | Gigante dormido | una app o algo del sistema | mejor no despertarlo |
 
+Cada servicio tiene su color y su paisaje: mar, cueva, bosque o montaña. En las fichas, las gemas de **furia** son CPU y las de **peso**, memoria. Las criaturas se mueven mientras usas loca y se quedan quietas a los 30 segundos sin tocar nada, para no gastar.
+
 Cambian las palabras, pero **las teclas son las mismas** y los puertos, nombres y destinos no se tocan. Antes de actuar, la pregunta dice siempre lo que ocurrirá: «¿Desterrar a tienda-correo? Se parará y liberará la puerta 8025».
 
 | Tecla | Hacker | Fantasía |
@@ -104,6 +115,20 @@ Cambian las palabras, pero **las teclas son las mismas** y los puertos, nombres 
 | `g` | app | amo |
 | `i` | info | leyenda |
 | `/` | filtrar | rastrear |
+
+## Ventana sencilla
+
+<img src="docs/img/ventana.png" width="560" alt="Ventana con el título Tienes 7 cosas en marcha y una lista: página web en construcción, base de datos, memoria rápida… cada una con botones Abrir y Apagar">
+
+Para quien no sabe qué es un puerto, ni falta que le hace. `w` la abre desde el panel, y `loca --window`, directamente.
+
+- Dice qué es cada cosa con palabras normales: «Base de datos: guarda información para otros programas».
+- Solo tiene lo necesario: **Abrir**, **Apagar** y que el equipo no se duerma.
+- Antes de apagar, explica qué pasará y si se podrá volver a encender. Los contenedores se encienden desde la misma ventana.
+- Lo del sistema va aparte y no se puede apagar.
+- «Datos para quien te ayude» guarda el puerto y el PID, por si alguien los pide.
+
+Sigue el modo claro u oscuro del equipo. Al cerrarla, loca termina.
 
 ## Parar, reiniciar y abrir
 
@@ -144,6 +169,7 @@ El motor de Docker no se puede parar desde aquí, porque detendría todos los co
 | `a` | `--no-anim` | **Efectos:** los enciende o apaga |
 | `b` | `--eco` | **Ahorro:** sin efectos ni refresco automático; los datos se actualizan al pulsar una tecla |
 | `t` | `--fantasy` | **Fantasía:** cambia de mundo |
+| `w` | `--window` | **Ventana sencilla:** se abre aparte |
 | `v` | `--map`, `--cards` | **Vista:** lista, mapa o fichas |
 | `m` | | **Ratón:** suéltalo para seleccionar y copiar texto |
 

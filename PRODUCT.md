@@ -10,7 +10,9 @@ La superficie real es una interfaz de terminal para macOS, Linux y Windows. El v
 
 ## Users
 
-Desarrolladores, sobre todo en Mac, y también en Linux y Windows. Conocen puertos, procesos y Docker, pero no loca. Tienen varios proyectos levantados a la vez y necesitan saber qué ocupa un puerto y liberarlo.
+Desarrolladores, sobre todo en Mac, y también en Linux y Windows. Conocen puertos, procesos y Docker, pero no loca. También personas que nunca han usado una terminal y a las que un desarrollador les deja loca instalada: usan la ventana sencilla, sin jerga.
+
+Los desarrolladores tienen varios proyectos levantados a la vez y necesitan saber qué ocupa un puerto y liberarlo.
 
 ## Product Purpose
 
@@ -32,7 +34,8 @@ Se abre un momento desde la terminal, a menudo junto a un editor, y a veces se d
 - Ligereza como requisito: sin trabajo en reposo y con un modo de ahorro de batería.
 - Teclado y ratón; todo lo que se hace con el ratón tiene tecla.
 - Tres vistas: lista, mapa de conexiones y fichas.
-- Dos modos: hacker y fantasía. En fantasía cambian también los nombres de acciones y grupos; las teclas son las mismas en ambos.
+- Ventana sencilla aparte, con lenguaje llano y solo las acciones necesarias.
+- Dos modos de terminal: hacker y fantasía. En fantasía cambian también los nombres de acciones y grupos; las teclas son las mismas en ambos.
 
 ## Brand Commitments
 

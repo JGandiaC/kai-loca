@@ -73,6 +73,19 @@ sequenceDiagram
 - Si el proceso sigue vivo a los 3 segundos, loca lo dice y sugiere `K`. Nunca fuerza por su cuenta.
 - Los nombres se limpian de caracteres de control antes de mostrarlos.
 
+## La ventana sencilla
+
+La ventana es una página que loca se sirve a sí misma en `127.0.0.1`, en un puerto al azar. En macOS se muestra en una ventana nativa mediante `osascript`; en Windows y Linux, en un navegador sin pestañas ni barra de direcciones.
+
+Como desde ella se pueden apagar programas, loca no se fía de nadie más, ni siquiera de otras webs abiertas en el mismo equipo:
+
+- Toda petición necesita una clave que solo tiene esa ventana. La dirección inicial lleva un pase de un solo uso, y la ventana lo cambia por la clave.
+- Se rechazan las peticiones con otro nombre de equipo o de otro origen.
+- Lo del sistema y el motor de Docker se protegen en loca, no solo escondiendo el botón.
+- La página no carga nada de internet.
+
+loca termina al cerrar la ventana. En un navegador, a los 20 segundos de quedarse sin nadie conectado.
+
 ## Cuánto gasta
 
 El coste está en preguntar, no en dibujar:
@@ -84,7 +97,7 @@ El coste está en preguntar, no en dibujar:
 
 ## Los efectos
 
-Cada efecto responde a algo que ha pasado y termina solo. Sin cambios, no hay movimiento.
+Cada efecto responde a algo que ha pasado y termina solo. Sin cambios, no hay movimiento, con una excepción: en modo fantasía las criaturas respiran cuatro veces por segundo mientras usas loca, y paran a los 30 segundos sin teclas ni clics.
 
 | Efecto | Cuándo | Duración |
 |--------|--------|----------|
