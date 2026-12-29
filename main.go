@@ -14,7 +14,7 @@ import (
 	"unicode/utf8"
 )
 
-const version = "0.3.0"
+const version = "0.4.0"
 
 const help = `loca - servicios locales por puerto
 
@@ -26,6 +26,7 @@ const help = `loca - servicios locales por puerto
   loca --no-anim, -a   abre el panel sin efectos
   loca --fantasy, -f   abre el panel en modo fantasía
   loca --map, --cards  abre el panel en el mapa o en las fichas
+  loca --default       abre el panel como la primera vez, sin tus preferencias
   loca --version       dice la versión
   loca --eco, -b       abre el panel en modo ahorro: sin efectos ni refresco automático
 
@@ -67,6 +68,7 @@ type ui struct {
 	tick      *time.Ticker
 	scanned   time.Time
 	zones     []zone
+	settings  string   // file where the choices are kept, if any
 	log       *logView // the log being read, if any
 	infoTop   int      // first line shown of a service sheet
 	infoMore  bool     // the sheet does not fit
@@ -82,7 +84,11 @@ type ui struct {
 func main() {
 	u := &ui{scan: &scanner{}, events: make(chan func(), 16), keys: make(chan string, 64), tone: muted, mouseOn: true, history: map[string][]float64{},
 		fx: effects{on: true, trail: map[string]time.Time{}, born: map[string]time.Time{}}}
-	awake, eco := false, false
+	u.settings = settingsFile()
+	kept := loadSettings(u.settings)
+	useTheme(kept.Fantasy)
+	u.view, u.fx.on, u.mouseOn = kept.View, !kept.Still, !kept.NoMouse
+	awake, eco := false, kept.Eco
 	args := os.Args[1:]
 	if len(args) == 0 && insideApp() {
 		args = []string{"--window"}
@@ -116,6 +122,9 @@ func main() {
 			u.fx.on = false
 		case "--fantasy", "-f":
 			useTheme(true)
+		case "--default":
+			useTheme(false)
+			u.view, u.fx.on, u.mouseOn, eco = viewList, true, true, false
 		case "--map":
 			u.view = viewMap
 		case "--cards":
@@ -415,9 +424,11 @@ func (u *ui) key(k string) {
 		return
 	case "v":
 		u.setView((u.view + 1) % viewCount)
+		u.rememberSettings()
 		return
 	case "1", "2", "3":
 		u.setView(int(k[0] - '1'))
+		u.rememberSettings()
 		return
 	case "/":
 		u.filtering = true
@@ -477,6 +488,7 @@ func (u *ui) modeKey(k string) {
 	case "t":
 		u.toggleTheme()
 	}
+	u.rememberSettings()
 }
 
 // open shows the service in the browser ("o") or brings its app to the front ("g").

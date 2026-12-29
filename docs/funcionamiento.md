@@ -1,6 +1,6 @@
 # Cómo funciona loca
 
-loca no instala servicios ni guarda datos. Pregunta a lo que ya trae el sistema, cruza las respuestas y dibuja el resultado.
+loca no instala servicios. Lo único que guarda son tus preferencias del panel, en un archivo `loca/settings.json` de tu carpeta de configuración. Pregunta a lo que ya trae el sistema, cruza las respuestas y dibuja el resultado.
 
 ## De un puerto a un nombre
 
