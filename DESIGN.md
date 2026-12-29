@@ -1,0 +1,208 @@
+---
+name: loca
+description: Panel de terminal que muestra quién ocupa cada puerto local y permite actuar sobre él
+colors:
+  fosforo: "#87d787"
+  fosforo-encendido: "#afffaf"
+  fosforo-reposo: "#5faf5f"
+  traza: "#008700"
+  barrido: "#005f00"
+  negro-tubo: "#080808"
+  ambar-aviso: "#ffd75f"
+  rojo-corte: "#ff8787"
+typography:
+  title:
+    fontFamily: "monospace"
+    fontWeight: 700
+  body:
+    fontFamily: "monospace"
+    fontWeight: 400
+  label:
+    fontFamily: "monospace"
+    fontWeight: 400
+spacing:
+  cell: "1ch"
+  column-gap: "2ch"
+components:
+  badge:
+    backgroundColor: "{colors.fosforo}"
+    textColor: "{colors.negro-tubo}"
+    typography: "{typography.title}"
+    padding: "0 1ch"
+  row:
+    backgroundColor: "{colors.negro-tubo}"
+    textColor: "{colors.fosforo-reposo}"
+    typography: "{typography.body}"
+  row-service:
+    textColor: "{colors.fosforo-encendido}"
+    typography: "{typography.title}"
+  row-system:
+    textColor: "{colors.fosforo}"
+    typography: "{typography.body}"
+  row-selected:
+    backgroundColor: "{colors.barrido}"
+    textColor: "{colors.fosforo-encendido}"
+    typography: "{typography.title}"
+  scope-exposed:
+    textColor: "{colors.ambar-aviso}"
+  group-title:
+    textColor: "{colors.fosforo}"
+  key-hint:
+    textColor: "{colors.fosforo-encendido}"
+    typography: "{typography.title}"
+  key-hint-label:
+    textColor: "{colors.fosforo-reposo}"
+    typography: "{typography.label}"
+  filter:
+    textColor: "{colors.fosforo-encendido}"
+    typography: "{typography.title}"
+  confirm:
+    textColor: "{colors.ambar-aviso}"
+  confirm-force:
+    textColor: "{colors.rojo-corte}"
+    typography: "{typography.title}"
+---
+
+# Design System: loca
+
+## Overview
+
+**Creative North Star: "La terminal de fósforo"**
+
+loca es un tubo de fósforo verde puesto a trabajar. Sobre un negro casi absoluto, la información se ordena por cuánto brilla: lo que importa está encendido, lo secundario queda en reposo y la fila elegida se ilumina como una línea de barrido. La nostalgia está en la luz y en el color, nunca en estorbar la lectura.
+
+Es hacker con carácter: tiene actitud, admite guiños y no quiere parecer un panel corporativo. Esa actitud vive en el fósforo, en la insignia y en la voz de los mensajes. La tabla sigue siendo una herramienta: se lee de un vistazo y se maneja sin soltar el teclado.
+
+**Key Characteristics:**
+- Un solo matiz verde en varios brillos; ámbar y rojo solo avisan.
+- Superficie plana: sin cajas, sin sombras, sin capas.
+- Una única fuente, la de la terminal; el peso y el brillo hacen la jerarquía.
+- El movimiento es luz que se apaga: aparece con un cambio y termina solo.
+- Todo se maneja con una tecla, y solo se ofrecen las que sirven en ese momento.
+
+## Colors
+
+Verde de fósforo sobre negro de tubo, con dos colores de alarma. Los valores son índices fijos de la paleta de 256 colores, definidos en `view.go`, para que el contraste no dependa del tema de la terminal.
+
+### Primary
+- **Verde fósforo** (`fosforo`, índice 114): texto base, títulos de grupo, nombres de apps del sistema, mensajes de éxito y fondo de la insignia.
+- **Fósforo encendido** (`fosforo-encendido`, índice 157, siempre en negrita): puerto y nombre de los servicios propios, teclas del pie, texto del filtro y fila seleccionada.
+- **Fósforo en reposo** (`fosforo-reposo`, índice 71): cabeceras de columna, datos secundarios, etiquetas y estados de espera.
+
+### Secondary
+- **Ámbar de aviso** (`ambar-aviso`, índice 221): puerto que escucha más allá de este equipo, confirmaciones de parar y reiniciar, y acciones no disponibles.
+
+### Tertiary
+- **Rojo de corte** (`rojo-corte`, índice 210, siempre en negrita): confirmación de cierre forzado y errores.
+
+### Neutral
+- **Negro de tubo** (`negro-tubo`, índice 232): fondo de toda la pantalla y texto de la insignia.
+- **Barrido** (`barrido`, índice 22): banda de la fila seleccionada.
+- **Traza** (`traza`, índice 28): línea que acompaña al título de grupo. No se usa para texto, porque no alcanza el contraste necesario.
+
+### Named Rules
+**The Un Solo Fósforo Rule.** La jerarquía se expresa con el brillo del verde. Un color nuevo solo entra si comunica un estado que ámbar y rojo no cubren.
+
+**The Alarma Ganada Rule.** Ámbar significa atención y rojo significa corte o fallo. Ninguno se usa como adorno.
+
+## Typography
+
+**Display Font:** la monoespaciada que el usuario tenga en su terminal
+**Body Font:** la misma
+**Label/Mono Font:** la misma
+
+**Character:** loca no elige fuente ni tamaño: los hereda. Dispone de dos pesos y del brillo, y con eso basta.
+
+### Hierarchy
+- **Title** (negrita): puerto y nombre de los servicios propios, teclas, insignia y nombre en la ficha.
+- **Body** (normal): apps del sistema, valores de la ficha y mensajes.
+- **Label** (normal, en Fósforo en reposo): etiquetas de la ficha, descripciones de teclas y cabeceras. Las cabeceras de columna son lo único en mayúsculas.
+
+### Named Rules
+**The Peso Antes Que Tamaño Rule.** El énfasis es negrita más brillo. No hay letras gigantes ni rótulos dibujados con caracteres.
+
+## Layout
+
+La unidad es la celda de la terminal. La pantalla tiene cinco zonas fijas de arriba abajo: cabecera, línea vacía, contenido, línea de estado y pie de teclas. El margen izquierdo es de una celda.
+
+El contenido se divide en tres grupos, siempre en este orden: Contenedores, Procesos, Apps y sistema. Una línea vacía separa cada grupo del anterior. Dentro de cada grupo, los servicios van por número de puerto.
+
+Las columnas son puerto, servicio, tipo, alcance, PID y detalle. Los números de puerto se alinean a la derecha. La columna de servicio se ajusta al nombre más largo, con un máximo de 32 celdas. Cuando falta ancho, el detalle desaparece si le quedan menos de 16 celdas; por debajo de 65 columnas desaparecen también tipo y PID. Puerto, servicio y alcance permanecen.
+
+El texto que no cabe se corta con «…». Si la lista no entra en pantalla, se desplaza para mantener visible la selección y la línea de estado muestra la posición, por ejemplo «4 de 15».
+
+### Named Rules
+**The Lo Tuyo Primero Rule.** Contenedores y procesos del usuario van arriba y encendidos. Lo que pertenece a macOS va al final y con menos brillo.
+
+## Elevation & Depth
+
+No hay sombras, capas ni ventanas superpuestas. La profundidad es luz: más brillo significa más importancia, y la única superficie distinta del fondo es la banda de la selección, además de la insignia. La ficha de información sustituye a la tabla en lugar de flotar sobre ella.
+
+### Named Rules
+**The Solo Luz Rule.** Nada flota. Si algo necesita destacar, brilla más; si necesita espacio, ocupa la pantalla.
+
+## Shapes
+
+Todo es rectangular y encaja en la rejilla de celdas. La única línea dibujada es la traza horizontal fina («─») que sigue al título de cada grupo. No hay marcos ni esquinas.
+
+## Components
+
+Los controles son de teclado y con chispa: una tecla, una acción, y personalidad en los textos de estado. Hoy esos textos son sobrios («postgres parado.»); al escribir mensajes nuevos se admite más carácter, siempre que se entienda qué ha pasado y qué hacer. No existe ratón, así que no hay estado al pasar el puntero: la selección hace de foco.
+
+### Insignia y cabecera
+- **Style:** «loca» en negrita, negro sobre Verde fósforo, con una celda a cada lado.
+- **Contenido:** número de puertos y de contenedores. Si hay puertos expuestos, su cuenta aparece en ámbar. Si Docker falla, lo dice en rojo.
+
+### Filas de servicio
+- **Default:** puerto y nombre encendidos, resto en reposo. En Apps y sistema, puerto y nombre bajan a Verde fósforo normal.
+- **Selected:** banda Barrido a todo el ancho y texto encendido en negrita.
+- **Alcance:** «local» en reposo o «red» en ámbar. El ámbar se mantiene también en la fila seleccionada, y la palabra lleva el significado sin depender del color.
+
+### Título de grupo
+- **Style:** nombre en Verde fósforo seguido de la traza hasta el borde derecho.
+
+### Pie de teclas
+- **Style:** tecla encendida en negrita y acción en reposo, con dos celdas entre pares.
+- **State:** muestra solo lo aplicable y, si falta ancho, «q salir» es lo último que se pierde. Reiniciar y logs aparecen solo en contenedores; parar y forzar no aparecen en el motor de Docker.
+
+### Interruptores de modo
+- **Style:** a la derecha de la cabecera: «c en vela», «a efectos» y «b ahorro».
+- **State:** encendido lleva banda Barrido y texto en negrita; apagado queda en reposo. Si no caben, se ocultan, pero las teclas siguen activas.
+
+### Efectos de fósforo
+- **Encendido:** una línea de barrido baja en 350 ms e ilumina la tabla al recibir los primeros datos.
+- **Persistencia:** la fila que pierde la selección se apaga en 220 ms.
+- **Servicio nuevo:** su fila aparece iluminada y se apaga en 1,5 s.
+- **Espera:** un haz recorre una línea durante la carga, y un indicador giratorio acompaña a las acciones en curso.
+- **Sin color real:** si la terminal no declara color de 24 bits, los apagados usan grises de la paleta de 256.
+- **Modo ahorro:** apaga todos los efectos y el refresco automático, y muestra la hora de los últimos datos.
+
+**The Reposo Absoluto Rule.** Sin cambios no hay movimiento. Todo efecto responde a un hecho y termina solo; nada parpadea ni gira de fondo.
+
+### Filtro
+- **Style:** ocupa la cabecera: etiqueta en reposo, texto encendido, cursor de bloque «█» y cuenta de resultados.
+- **Vacío:** indica qué se buscó y cómo limpiar el filtro.
+
+### Confirmación
+- **Style:** pregunta en la línea de estado con el nombre del servicio y todos los puertos que se liberan. Ámbar para parar y reiniciar, rojo en negrita para forzar.
+- **State:** el pie cambia a «s confirmar» y «otra tecla cancelar». Cancelar es siempre la opción por defecto.
+
+### Ficha de información
+- **Style:** pantalla completa, nombre encendido arriba y pares de etiqueta y valor, con etiquetas de 13 celdas. Los valores largos continúan en la línea siguiente, alineados.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** usar los colores definidos en `view.go`, con índice fijo de 256 colores.
+- **Do** acompañar cada color de estado con una palabra: «red», «Bloqueado», «Docker no responde».
+- **Do** pedir confirmación antes de parar, forzar o reiniciar, nombrando el servicio y sus puertos.
+- **Do** poner el carácter en la voz de los mensajes y en el brillo.
+- **Do** comprobar cada pantalla nueva a 20, 40, 80 y 160 columnas: ninguna línea desborda y la selección siempre se ve.
+
+### Don't:
+- **Don't** retrasar una tecla para enseñar un efecto, ni crear efectos que el modo ahorro no apague.
+- **Don't** usar Traza para texto.
+- **Don't** añadir marcos, ventanas flotantes ni sombras.
+- **Don't** ofrecer en el pie una tecla que no funciona en la fila elegida.
+- **Don't** mostrar rutas completas ni hashes de imagen en la tabla; su sitio es la ficha.
+- **Don't** convertir loca en un panel corporativo neutro: sin fósforo no es loca.

@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T14:11:48+00:00",
+  "title": "Design System: loca",
+  "extensions": {
+    "colorMeta": {
+      "fosforo": {
+        "role": "primary",
+        "displayName": "Verde fósforo",
+        "canonical": "#87d787",
+        "tonalRamp": [
+          "oklch(15% 0.041 144)",
+          "oklch(26% 0.068 144)",
+          "oklch(38% 0.095 144)",
+          "oklch(49% 0.122 144)",
+          "oklch(61% 0.122 144)",
+          "oklch(72% 0.095 144)",
+          "oklch(84% 0.068 144)",
+          "oklch(95% 0.041 144)"
+        ]
+      },
+      "fosforo-encendido": {
+        "role": "primary",
+        "displayName": "Fósforo encendido",
+        "canonical": "#afffaf",
+        "tonalRamp": [
+          "oklch(15% 0.040 144)",
+          "oklch(26% 0.066 144)",
+          "oklch(38% 0.093 144)",
+          "oklch(49% 0.119 144)",
+          "oklch(61% 0.119 144)",
+          "oklch(72% 0.093 144)",
+          "oklch(84% 0.066 144)",
+          "oklch(95% 0.040 144)"
+        ]
+      },
+      "fosforo-reposo": {
+        "role": "primary",
+        "displayName": "Fósforo en reposo",
+        "canonical": "#5faf5f",
+        "tonalRamp": [
+          "oklch(15% 0.042 144)",
+          "oklch(26% 0.069 144)",
+          "oklch(38% 0.097 144)",
+          "oklch(49% 0.125 144)",
+          "oklch(61% 0.125 144)",
+          "oklch(72% 0.097 144)",
+          "oklch(84% 0.069 144)",
+          "oklch(95% 0.042 144)"
+        ]
+      },
+      "traza": {
+        "role": "neutral",
+        "displayName": "Traza",
+        "canonical": "#008700",
+        "tonalRamp": [
+          "oklch(15% 0.055 142)",
+          "oklch(26% 0.092 142)",
+          "oklch(38% 0.129 142)",
+          "oklch(49% 0.165 142)",
+          "oklch(61% 0.165 142)",
+          "oklch(72% 0.129 142)",
+          "oklch(84% 0.092 142)",
+          "oklch(95% 0.055 142)"
+        ]
+      },
+      "barrido": {
+        "role": "neutral",
+        "displayName": "Barrido",
+        "canonical": "#005f00",
+        "tonalRamp": [
+          "oklch(15% 0.043 142)",
+          "oklch(26% 0.072 142)",
+          "oklch(38% 0.100 142)",
+          "oklch(49% 0.129 142)",
+          "oklch(61% 0.129 142)",
+          "oklch(72% 0.100 142)",
+          "oklch(84% 0.072 142)",
+          "oklch(95% 0.043 142)"
+        ]
+      },
+      "negro-tubo": {
+        "role": "neutral",
+        "displayName": "Negro de tubo",
+        "canonical": "#080808",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "ambar-aviso": {
+        "role": "secondary",
+        "displayName": "Ámbar de aviso",
+        "canonical": "#ffd75f",
+        "tonalRamp": [
+          "oklch(15% 0.043 91)",
+          "oklch(26% 0.072 91)",
+          "oklch(38% 0.101 91)",
+          "oklch(49% 0.129 91)",
+          "oklch(61% 0.129 91)",
+          "oklch(72% 0.101 91)",
+          "oklch(84% 0.072 91)",
+          "oklch(95% 0.043 91)"
+        ]
+      },
+      "rojo-corte": {
+        "role": "tertiary",
+        "displayName": "Rojo de corte",
+        "canonical": "#ff8787",
+        "tonalRamp": [
+          "oklch(15% 0.044 21)",
+          "oklch(26% 0.073 21)",
+          "oklch(38% 0.102 21)",
+          "oklch(49% 0.131 21)",
+          "oklch(61% 0.131 21)",
+          "oklch(72% 0.102 21)",
+          "oklch(84% 0.073 21)",
+          "oklch(95% 0.044 21)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "Servicios propios, teclas e insignia."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Datos y mensajes."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Cabeceras y etiquetas."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "encendido",
+        "value": "350ms linear",
+        "purpose": "Barrido al recibir los primeros datos."
+      },
+      {
+        "name": "persistencia",
+        "value": "220ms linear",
+        "purpose": "Fila que pierde la selección."
+      },
+      {
+        "name": "servicio-nuevo",
+        "value": "1500ms linear",
+        "purpose": "Fila de un servicio que acaba de aparecer."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "con-tipo-y-pid",
+        "value": "65ch"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Insignia",
+      "kind": "custom",
+      "refersTo": "badge",
+      "description": "Marca al inicio de la cabecera.",
+      "html": "<span class=\"ds-badge\"> loca </span>",
+      "css": ".ds-badge{font:700 13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#87d787;color:#080808}"
+    },
+    {
+      "name": "Fila de servicio",
+      "kind": "custom",
+      "refersTo": "row",
+      "description": "Servicio propio, app del sistema expuesta y fila seleccionada.",
+      "html": "<div class=\"ds-rows\" role=\"listbox\"><div class=\"ds-row\" role=\"option\" tabindex=\"0\"><b>  3000  shop/web      </b>node      local </div><div class=\"ds-row ds-row-sel\" role=\"option\" tabindex=\"0\"><b>  5432  shop-db       </b>docker    local </div><div class=\"ds-row ds-row-sys\" role=\"option\" tabindex=\"0\"><b>  5000  ControlCenter </b>sistema   <i>red</i>   </div></div>",
+      "css": ".ds-rows{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-row b{color:#afffaf}.ds-row i{font-style:normal;color:#ffd75f}.ds-row-sys b{color:#87d787;font-weight:400}.ds-row-sel,.ds-row:focus-visible{background:#005f00;color:#afffaf;font-weight:700;outline:none}"
+    },
+    {
+      "name": "Título de grupo",
+      "kind": "custom",
+      "refersTo": "group-title",
+      "description": "Encabeza cada uno de los tres grupos.",
+      "html": "<div class=\"ds-group\"> Contenedores <span>────────────────────</span></div>",
+      "css": ".ds-group{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;color:#87d787}.ds-group span{color:#008700}"
+    },
+    {
+      "name": "Pie de teclas",
+      "kind": "nav",
+      "refersTo": "key-hint",
+      "description": "Acciones disponibles para la fila elegida.",
+      "html": "<div class=\"ds-keys\"> <b>x</b> parar  <b>K</b> forzar  <b>o</b> abrir  <b>i</b> info </div>",
+      "css": ".ds-keys{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-keys b{color:#afffaf}"
+    },
+    {
+      "name": "Interruptores de modo",
+      "kind": "custom",
+      "refersTo": "row-selected",
+      "description": "Modos de la cabecera; el activo se ilumina.",
+      "html": "<div class=\"ds-modes\"><span class=\"ds-on\"> <b>c</b> en vela </span> <b>a</b> efectos  <b>b</b> ahorro </div>",
+      "css": ".ds-modes{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-modes b{color:#afffaf}.ds-on{background:#005f00;color:#afffaf;font-weight:700}"
+    },
+    {
+      "name": "Filtro",
+      "kind": "input",
+      "refersTo": "filter",
+      "description": "Sustituye a los contadores de la cabecera al pulsar /.",
+      "html": "<div class=\"ds-filter\">  Filtro: <b>shop█</b>  2 de 15 </div>",
+      "css": ".ds-filter{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-filter b{color:#afffaf}"
+    },
+    {
+      "name": "Confirmar parada",
+      "kind": "custom",
+      "refersTo": "confirm",
+      "description": "Línea de estado antes de parar o reiniciar.",
+      "html": "<div class=\"ds-ask\"><span> ¿Parar shop-db? Libera puerto 5432</span>\n <b>s</b> confirmar  <b>otra tecla</b> cancelar </div>",
+      "css": ".ds-ask{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-ask span{color:#ffd75f}.ds-ask b{color:#afffaf}"
+    },
+    {
+      "name": "Confirmar cierre forzado",
+      "kind": "custom",
+      "refersTo": "confirm-force",
+      "description": "Línea de estado antes de forzar.",
+      "html": "<div class=\"ds-force\"><span> ¿Forzar el cierre de shop-db? Libera puerto 5432</span>\n <b>s</b> confirmar  <b>otra tecla</b> cancelar </div>",
+      "css": ".ds-force{font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre;background:#080808;color:#5faf5f;}.ds-force span{color:#ff8787;font-weight:700}.ds-force b{color:#afffaf}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La terminal de fósforo",
+    "overview": "loca es un tubo de fósforo verde puesto a trabajar. Sobre un negro casi absoluto, la información se ordena por cuánto brilla: lo que importa está encendido, lo secundario queda en reposo y la fila elegida se ilumina como una línea de barrido. La nostalgia está en la luz y en el color, nunca en estorbar la lectura.\n\nEs hacker con carácter: tiene actitud, admite guiños y no quiere parecer un panel corporativo. Esa actitud vive en el fósforo, en la insignia y en la voz de los mensajes. La tabla sigue siendo una herramienta: se lee de un vistazo y se maneja sin soltar el teclado.",
+    "keyCharacteristics": [
+      "Un solo matiz verde en varios brillos; ámbar y rojo solo avisan.",
+      "Superficie plana: sin cajas, sin sombras, sin capas.",
+      "Una única fuente, la de la terminal; el peso y el brillo hacen la jerarquía.",
+      "El movimiento es luz que se apaga: aparece con un cambio y termina solo.",
+      "Todo se maneja con una tecla, y solo se ofrecen las que sirven en ese momento."
+    ],
+    "rules": [
+      {
+        "name": "The Un Solo Fósforo Rule",
+        "body": "La jerarquía se expresa con el brillo del verde. Un color nuevo solo entra si comunica un estado que ámbar y rojo no cubren.",
+        "section": "colors"
+      },
+      {
+        "name": "The Alarma Ganada Rule",
+        "body": "Ámbar significa atención y rojo significa corte o fallo. Ninguno se usa como adorno.",
+        "section": "colors"
+      },
+      {
+        "name": "The Peso Antes Que Tamaño Rule",
+        "body": "El énfasis es negrita más brillo. No hay letras gigantes ni rótulos dibujados con caracteres.",
+        "section": "typography"
+      },
+      {
+        "name": "The Lo Tuyo Primero Rule",
+        "body": "Contenedores y procesos del usuario van arriba y encendidos. Lo que pertenece a macOS va al final y con menos brillo.",
+        "section": "layout"
+      },
+      {
+        "name": "The Solo Luz Rule",
+        "body": "Nada flota. Si algo necesita destacar, brilla más; si necesita espacio, ocupa la pantalla.",
+        "section": "elevation & depth"
+      },
+      {
+        "name": "The Reposo Absoluto Rule",
+        "body": "Sin cambios no hay movimiento. Todo efecto responde a un hecho y termina solo; nada parpadea ni gira de fondo.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** usar los colores definidos en `view.go`, con índice fijo de 256 colores.",
+      "**Do** acompañar cada color de estado con una palabra: «red», «Bloqueado», «Docker no responde».",
+      "**Do** pedir confirmación antes de parar, forzar o reiniciar, nombrando el servicio y sus puertos.",
+      "**Do** poner el carácter en la voz de los mensajes y en el brillo.",
+      "**Do** comprobar cada pantalla nueva a 20, 40, 80 y 160 columnas: ninguna línea desborda y la selección siempre se ve."
+    ],
+    "donts": [
+      "**Don't** retrasar una tecla para enseñar un efecto, ni crear efectos que el modo ahorro no apague.",
+      "**Don't** usar Traza para texto.",
+      "**Don't** añadir marcos, ventanas flotantes ni sombras.",
+      "**Don't** ofrecer en el pie una tecla que no funciona en la fila elegida.",
+      "**Don't** mostrar rutas completas ni hashes de imagen en la tabla; su sitio es la ficha.",
+      "**Don't** convertir loca en un panel corporativo neutro: sin fósforo no es loca."
+    ]
+  }
+}
