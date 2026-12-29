@@ -9,9 +9,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -259,3 +261,59 @@ func makeShortcut() (string, error) {
 }
 
 func insideApp() bool { return false }
+
+// scopeRe finds the application in the group systemd gives it: app-gnome-org.mozilla.firefox-1234.scope
+var scopeRe = regexp.MustCompile(`/app-(?:(?:gnome|KDE|kde|flatpak|dbus)-)?([^/]+?)(?:[-@][0-9a-f]+)?\.(?:scope|service)`)
+
+func scopeName(cgroup string) (id, name string) {
+	m := scopeRe.FindStringSubmatch(cgroup)
+	if m == nil {
+		return "", ""
+	}
+	name = strings.ReplaceAll(m[1], `\x2d`, "-")
+	if i := strings.LastIndex(name, "."); i >= 0 && strings.Count(name, ".") > 1 { // org.mozilla.firefox
+		name = name[i+1:]
+	}
+	return m[0], clean(name)
+}
+
+// opened lists the applications of the desktop, where systemd tells them apart, and what was started from a terminal.
+func opened() []running {
+	dirs, _ := filepath.Glob("/proc/[0-9]*")
+	me := uint32(os.Getuid())
+	ps := map[int]terminalProc{}
+	scopes := map[string]running{}
+	for _, d := range dirs {
+		info, err := os.Stat(d)
+		if err != nil {
+			continue
+		}
+		if owner, ok := info.Sys().(*syscall.Stat_t); !ok || owner.Uid != me {
+			continue
+		}
+		pid, _ := strconv.Atoi(filepath.Base(d))
+		f := stat(pid)
+		if f == nil {
+			continue
+		}
+		if f[4] != "0" { // it has a terminal
+			ppid, _ := strconv.Atoi(f[1])
+			name, _ := os.ReadFile(d + "/comm")
+			ps[pid] = terminalProc{ppid, strings.TrimSpace(string(name))}
+		}
+		group, _ := os.ReadFile(d + "/cgroup")
+		if id, name := scopeName(string(group)); id != "" {
+			// The first process of the group is the application; the rest are its helpers.
+			if first, ok := scopes[id]; !ok || pid < first.pid {
+				scopes[id] = running{pid, name, true}
+			}
+		}
+	}
+	list := fromTerminal(ps)
+	for _, r := range scopes {
+		list = append(list, r)
+	}
+	return list
+}
+
+func closeApp(pid int) error { return terminate(pid, false) }

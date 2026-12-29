@@ -19,3 +19,15 @@ func TestParseProcNet(t *testing.T) {
 		}
 	}
 }
+
+func TestScopeName(t *testing.T) {
+	for in, want := range map[string]string{
+		"0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-gnome-org.mozilla.firefox-4242.scope": "firefox",
+		`0::/user.slice/app.slice/app-gnome-code-99.scope`:                                                    "code",
+		"0::/user.slice/user-1000.slice/session-2.scope":                                                      "",
+	} {
+		if _, got := scopeName(in); got != want {
+			t.Errorf("%s: %q", in, got)
+		}
+	}
+}

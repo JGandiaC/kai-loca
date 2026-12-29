@@ -81,14 +81,14 @@ func TestPlainWords(t *testing.T) {
 	if len(list) != 3 {
 		t.Fatalf("%+v", list)
 	}
-	db, web, other := list[0], list[1], list[2]
+	web, db, other := list[0], list[1], list[2]
 	if !strings.HasPrefix(db.What, "Base de datos") || db.URL != "" || !db.Stop {
 		t.Errorf("%+v", db)
 	}
 	if web.What != "Página web en construcción" || web.URL != "http://localhost:9000" || !web.Shared || !strings.Contains(web.Tech, "9000, 9001") {
 		t.Errorf("%+v", web)
 	}
-	if other.Stop || other.Mine {
+	if other.Stop || other.Area != "system" {
 		t.Errorf("%+v", other)
 	}
 	if _, err := json.Marshal(list); err != nil {

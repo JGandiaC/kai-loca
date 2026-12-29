@@ -65,6 +65,9 @@ code { font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere
 #awake:checked { background: var(--main) }
 #awake:checked::after { transform: translateX(22px) }
 
+#open { margin-top: 26px }
+#open-title { margin-bottom: 10px }
+
 #system { color: var(--soft) }
 #system > summary { padding: 8px 0; font-weight: 600 }
 #system > p { margin: 2px 0 12px }

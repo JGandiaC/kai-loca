@@ -42,3 +42,23 @@ func TestWindowObeysTheMouse(t *testing.T) {
 		t.Fatal("the window ignored a click on its close button")
 	}
 }
+
+func TestParseApps(t *testing.T) {
+	got := parseApps(`11) "Firefox" ASN:0x0-0x13013:
+    bundleID="org.mozilla.firefox"
+    bundle path="/Applications/Firefox.app"
+    executable path="/Applications/Firefox.app/Contents/MacOS/firefox"
+    pid = 441 type="Foreground" flavor=3 Version="1"
+
+12) "Agente" ASN:0x0-0x14:
+    bundle path="/Applications/Agente.app"
+    pid = 442 type="UIElement" flavor=3
+
+23) "Finder" ASN:0x0-0x21021:
+    bundle path="/System/Library/CoreServices/Finder.app"
+    pid = 500 type="Foreground" flavor=3
+`)
+	if len(got) != 1 || got[0] != (running{441, "Firefox", true}) {
+		t.Fatalf("got %+v", got)
+	}
+}

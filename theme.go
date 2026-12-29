@@ -77,7 +77,7 @@ func actions() (stop, kill, restart action) {
 
 func groupName(g int) string {
 	return [...]string{pick("Contenedores", "Tortugas"), pick("Túneles", "Serpientes"),
-		pick("Procesos", "Lobos"), pick("Apps y sistema", "Gigantes dormidos")}[g]
+		pick("Procesos", "Lobos"), pick("Apps abiertas", "Búhos"), pick("Sistema", "Gigantes dormidos")}[g]
 }
 
 func (u *ui) toggleTheme() {
@@ -89,7 +89,7 @@ func (u *ui) toggleTheme() {
 // Creatures are drawn pixel by pixel; art.go gives them colour and a place to live.
 const spriteW = 12
 
-var sprites = [4][]string{
+var sprites = [5][]string{
 	{ // a turtle carries its container on its back
 		"............",
 		"....LLLL....",
@@ -131,6 +131,20 @@ var sprites = [4][]string{
 		"...PWWWWP...",
 		"....PWWP....",
 		"............",
+	},
+	{ // an owl has its eyes on you: it is an open window
+		"............",
+		"..B......B..",
+		"..BBBBBBBB..",
+		".BBWWBBWWBB.",
+		".BWOWBBWOWB.",
+		".BWWWGGWWWB.",
+		".BBBBGGBBBB.",
+		".BbBWWWWBbB.",
+		".BbWWbWWWbB.",
+		".BbBWWbWBbB.",
+		"..BBBBBBBB..",
+		"...G....G...",
 	},
 	{ // a giant sleeps: better not to wake it
 		"............",
@@ -200,4 +214,6 @@ func health(r row) string {
 	return ""
 }
 
-func species(g int) string { return [...]string{"Tortuga", "Serpiente", "Lobo", "Gigante dormido"}[g] }
+func species(g int) string {
+	return [...]string{"Tortuga", "Serpiente", "Lobo", "Búho", "Gigante dormido"}[g]
+}

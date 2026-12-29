@@ -37,14 +37,15 @@ func (c rgb) hex() string { return fmt.Sprintf("#%02x%02x%02x", c[0], c[1], c[2]
 var pigments = map[byte]rgb{
 	'G': {242, 193, 78}, 'g': {176, 124, 38}, 'S': {190, 184, 210}, 'P': {132, 118, 160},
 	'W': {255, 246, 222}, 'V': {236, 84, 68}, 'L': {74, 124, 220}, 'E': {104, 190, 140},
-	'e': {58, 128, 96}, 'M': {158, 148, 178}, 'm': {112, 102, 136}, 'K': {22, 6, 30}, 'O': {22, 6, 30},
+	'e': {58, 128, 96}, 'B': {168, 112, 74}, 'b': {116, 72, 50}, 'M': {158, 148, 178}, 'm': {112, 102, 136}, 'K': {22, 6, 30}, 'O': {22, 6, 30},
 }
 
 // coats are the colours an individual may wear, so that two turtles are never confused.
-var coats = [4][]map[byte]rgb{
+var coats = [5][]map[byte]rgb{
 	{{}, {'L': {214, 72, 84}}, {'L': {150, 92, 214}}, {'L': {224, 126, 52}, 'G': {255, 232, 170}}, {'L': {42, 150, 160}}},
 	{{}, {'E': {222, 120, 84}, 'e': {160, 70, 60}}, {'E': {120, 156, 232}, 'e': {70, 92, 172}}, {'E': {206, 176, 74}, 'e': {148, 112, 40}, 'G': {120, 50, 60}}},
 	{{}, {'S': {204, 158, 112}, 'P': {146, 98, 70}}, {'S': {112, 118, 150}, 'P': {70, 74, 108}}, {'S': {232, 226, 236}, 'P': {168, 170, 200}}},
+	{{}, {'B': {120, 128, 168}, 'b': {78, 84, 122}}, {'B': {206, 164, 92}, 'b': {150, 108, 52}}, {'B': {150, 84, 112}, 'b': {102, 50, 78}}, {'B': {226, 220, 232}, 'b': {160, 152, 180}}},
 	{{}, {'M': {170, 132, 120}, 'm': {122, 88, 84}}, {'M': {124, 148, 170}, 'm': {84, 104, 130}}},
 }
 
@@ -61,10 +62,11 @@ func habitat(g, t int, p *picture) {
 			p[y][x] = c
 		}
 	}
-	sky := [4][2]rgb{
+	sky := [5][2]rgb{
 		{{30, 40, 104}, {96, 92, 190}},  // dusk over the sea
 		{{16, 22, 34}, {34, 58, 62}},    // a cave
 		{{18, 14, 58}, {72, 44, 116}},   // night in the forest
+		{{16, 26, 72}, {70, 92, 156}},   // a branch at nightfall
 		{{74, 36, 96}, {232, 138, 104}}, // dawn in the mountains
 	}[g]
 	for y := range p {
@@ -129,6 +131,19 @@ func habitat(g, t int, p *picture) {
 			at(x, 13, rgb{30, 66, 62})
 		}
 	case 3:
+		stars([2]int{1, 3}, [2]int{16, 1}, [2]int{8, 0}, [2]int{0, 8})
+		for x := 0; x < sceneW; x++ {
+			at(x, 12, rgb{104, 70, 52})
+			at(x, 13, rgb{70, 44, 40})
+		}
+		for i, s := range [][2]int{{0, 11}, {1, 10}, {16, 11}, {17, 10}, {17, 11}, {2, 11}} { // leaves
+			c := rgb{72, 150, 96}
+			if (t+i)%6 == 0 {
+				c = rgb{120, 196, 120}
+			}
+			at(s[0], s[1], c)
+		}
+	case 4:
 		for x := 0; x < sceneW; x++ {
 			peak := []int{9, 8, 7, 8, 9, 10, 10, 9, 10, 10, 9, 8, 7, 6, 5, 6, 7, 8}[x]
 			for y := peak; y < pixelH; y++ {
@@ -153,7 +168,7 @@ func paint18(g, individual, t int, blink bool) *picture {
 	coat := coats[g][individual%len(coats[g])]
 	// It breathes by sinking one pixel; the sleeping giant, slower.
 	sink := 0
-	if every := 4 + 4*(g/3); t%every >= every/2 && t > 0 {
+	if every := 4 + 4*(g/4); t%every >= every/2 && t > 0 {
 		sink = 1
 	}
 	s := sprites[g]

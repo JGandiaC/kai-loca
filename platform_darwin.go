@@ -3,9 +3,11 @@ package main
 import (
 	"bufio"
 	_ "embed"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -44,6 +46,52 @@ func origins(pids []int) (cwd, host map[int]string) {
 		}
 	}
 	return cwd, host
+}
+
+var appRecord = regexp.MustCompile(`(?s)bundle path="([^"]*)"\n[^)]*?pid = (\d+) type="Foreground"`)
+
+func parseApps(out string) []running {
+	var list []running
+	for _, record := range strings.Split(out, "\n\n") {
+		m := appRecord.FindStringSubmatch(record)
+		if m == nil || strings.HasPrefix(m[1], "/System/Library/") || m[1] == "" {
+			continue // the Finder is always there; without a bundle, it is a window of loca
+		}
+		pid, _ := strconv.Atoi(m[2])
+		list = append(list, running{pid, appName(m[1]), true})
+	}
+	return list
+}
+
+// opened lists the applications in the Dock and what was started from a terminal.
+func opened() []running {
+	apps := make(chan []running)
+	go func() {
+		out, _ := run(5*time.Second, "lsappinfo", "list")
+		apps <- parseApps(out)
+	}()
+	out, _ := run(5*time.Second, "ps", "-axww", "-o", "pid=,ppid=,tty=,comm=")
+	ps := map[int]terminalProc{}
+	for _, l := range strings.Split(out, "\n") {
+		f := strings.Fields(l)
+		if len(f) < 4 || f[2] == "??" {
+			continue
+		}
+		pid, _ := strconv.Atoi(f[0])
+		ppid, _ := strconv.Atoi(f[1])
+		ps[pid] = terminalProc{ppid, strings.Join(f[3:], " ")}
+	}
+	return append(<-apps, fromTerminal(ps)...)
+}
+
+// closeApp asks an application to quit as its menu does, so it can offer to save.
+func closeApp(pid int) error {
+	out, err := run(10*time.Second, "osascript", "-l", "JavaScript", "-e",
+		"ObjC.import('AppKit'); const a = $.NSRunningApplication.runningApplicationWithProcessIdentifier("+strconv.Itoa(pid)+"); a.isNil() ? 'no' : String(a.terminate)")
+	if err == nil && strings.TrimSpace(out) == "no" {
+		err = errors.New("ya no está abierta")
+	}
+	return err
 }
 
 func joinPids(pids []int) string {

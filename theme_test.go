@@ -11,7 +11,7 @@ func TestSpritesAreWhole(t *testing.T) {
 			t.Errorf("creature %d has %d lines", g, len(s))
 		}
 		for n, l := range s {
-			if len(l) != spriteW || strings.Trim(l, ".LGgEeOVSPWKMm") != "" {
+			if len(l) != spriteW || strings.Trim(l, ".LGgEeOVSPWKMmBb") != "" {
 				t.Errorf("creature %d line %d: %q", g, n, l)
 			}
 		}

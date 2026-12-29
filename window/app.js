@@ -52,8 +52,8 @@ function ask(li, text, yes, then) {
 
 async function stop(li, t, verb) {
   const problem = await act(verb, t.id, li);
-  if (!problem) return notice(`${t.name} está apagado.`);
-  if (verb === "stop" && /K para forzar/.test(problem)) {
+  if (!problem) return notice(t.area === "app" ? `${t.name} se ha cerrado.` : `${t.name} está apagado.`);
+  if (verb === "stop" && /K para forzar|usa K/.test(problem)) {
     return ask(li, `${t.name} no quiere cerrarse. Si lo cierras a la fuerza, puede perder lo que no haya guardado.`, "Cerrar a la fuerza", () => stop(li, t, "kill"));
   }
   notice(`No se ha podido apagar ${t.name}: ${problem}`, true);
@@ -70,13 +70,16 @@ function draw(t) {
   $("h2", li).textContent = t.name;
   $(".what", li).textContent = t.off ? "Apagado" : t.what;
   $(".state", li).textContent = t.state;
-  $(".shared", li).hidden = !t.shared || t.off || !t.mine;
+  $(".shared", li).hidden = !t.shared || t.off || t.area !== "mine";
   $("code", li).textContent = t.tech;
   li.classList.toggle("off", t.off);
-  $(".open", li).hidden = !t.url;
+  const app = t.area === "app";
+  $(".open", li).hidden = !t.url && !t.front;
+  $(".open", li).textContent = app ? "Ver" : "Abrir";
+  $(".stop", li).textContent = app ? "Cerrar" : "Apagar";
   $(".stop", li).hidden = !t.stop || t.off;
   $(".start", li).hidden = !t.off;
-  $(".open", li).onclick = async () => notice(await act("open", t.id, li), true);
+  $(".open", li).onclick = async () => notice(await act(app ? "front" : "open", t.id, li), true);
   $(".start", li).onclick = async () => {
     const problem = await act("start", t.id, li);
     notice(problem ? `No se ha podido encender ${t.name}: ${problem}` : `${t.name} vuelve a estar en marcha.`, !!problem);
@@ -93,6 +96,7 @@ function draw(t) {
     });
   $(".stop", li).onclick = () => {
     const back = t.art.startsWith("0-") ? "Podrás volver a encenderlo desde aquí." : "Para volver a usarlo tendrás que abrirlo como la primera vez.";
+    if (app) return ask(li, `¿Cerrar ${t.name}? Si tienes algo sin guardar, debería preguntarte antes.`, "Sí, cerrar", () => stop(li, t, "stop"));
     ask(li, `¿Apagar ${t.name}? Lo que dependa de él dejará de funcionar. ${back}`, "Sí, apagar", () => stop(li, t, "stop"));
   };
   return li;
@@ -136,12 +140,14 @@ function place(list, things) {
 function show({ things, awake, presence, machine, docker }) {
   const ids = new Set(things.map((t) => t.id));
   for (const [id, li] of items) if (!ids.has(id)) { li.log?.abort(); li.remove(); items.delete(id); }
-  const mine = things.filter((t) => t.mine), rest = things.filter((t) => !t.mine);
+  const [mine, apps, rest] = ["mine", "app", "system"].map((a) => things.filter((t) => t.area === a));
   const on = mine.filter((t) => !t.off).length;
   $("#title").textContent = on === 0 ? "No tienes nada en marcha" : on === 1 ? "Tienes una cosa en marcha" : `Tienes ${on} cosas en marcha`;
   $("#hint").textContent = !docker ? "Docker no responde, así que puede faltar algo en la lista."
     : on === 0 ? "Cuando abras un programa que funcione por detrás, aparecerá aquí." : "Son programas que funcionan por detrás. Apaga los que no estés usando.";
   place($("#mine"), mine);
+  place($("#apps"), apps);
+  $("#open").hidden = !apps.length;
   place($("#rest"), rest);
   $("#system").hidden = !rest.length;
   $("#system > summary").textContent = rest.length === 1 ? "Y una cosa más del sistema" : `Y ${rest.length} cosas más del sistema`;

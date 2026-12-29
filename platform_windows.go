@@ -24,6 +24,7 @@ var (
 	ntdll    = syscall.NewLazyDLL("ntdll.dll")
 	iphlpapi = syscall.NewLazyDLL("iphlpapi.dll")
 	user32   = syscall.NewLazyDLL("user32.dll")
+	dwmapi   = syscall.NewLazyDLL("dwmapi.dll")
 
 	getTCPTable       = iphlpapi.NewProc("GetExtendedTcpTable")
 	queryProcess      = ntdll.NewProc("NtQueryInformationProcess")
@@ -35,6 +36,12 @@ var (
 	consoleProcesses  = kernel32.NewProc("GetConsoleProcessList")
 	freeConsole       = kernel32.NewProc("FreeConsole")
 	tickCount         = kernel32.NewProc("GetTickCount")
+	enumWindows       = user32.NewProc("EnumWindows")
+	isVisible         = user32.NewProc("IsWindowVisible")
+	titleLength       = user32.NewProc("GetWindowTextLengthW")
+	ownerWindow       = user32.NewProc("GetWindow")
+	windowProcess     = user32.NewProc("GetWindowThreadProcessId")
+	windowAttribute   = dwmapi.NewProc("DwmGetWindowAttribute")
 	lastInput         = user32.NewProc("GetLastInputInfo")
 	sendInput         = user32.NewProc("SendInput")
 	setExecutionState = kernel32.NewProc("SetThreadExecutionState")
@@ -462,3 +469,48 @@ func makeShortcut() (string, error) {
 }
 
 func insideApp() bool { return false }
+
+// A callback lives as long as the program, so there is only one. Scans never overlap.
+var (
+	windowOwners map[int]bool
+	eachWindow   = syscall.NewCallback(func(h, _ uintptr) uintptr {
+		const owner, cloaked = 4, 14
+		if visible, _, _ := isVisible.Call(h); visible == 0 {
+			return 1
+		}
+		if n, _, _ := titleLength.Call(h); n == 0 {
+			return 1
+		}
+		if parent, _, _ := ownerWindow.Call(h, owner); parent != 0 {
+			return 1
+		}
+		// Store applications keep windows that nobody can see.
+		var hidden uint32
+		windowAttribute.Call(h, cloaked, uintptr(unsafe.Pointer(&hidden)), 4)
+		var pid uint32
+		windowProcess.Call(h, uintptr(unsafe.Pointer(&pid)))
+		if hidden == 0 && pid != 0 {
+			windowOwners[int(pid)] = true
+		}
+		return 1
+	})
+)
+
+// opened lists the programs with a window of their own.
+func opened() []running {
+	windowOwners = map[int]bool{}
+	enumWindows.Call(eachWindow, 0)
+	names := processNames()
+	var list []running
+	for pid := range windowOwners {
+		switch name := names[pid]; name {
+		case "", "explorer", "TextInputHost", "ApplicationFrameHost", "SystemSettings", "ShellExperienceHost":
+		default:
+			list = append(list, running{pid, name, true})
+		}
+	}
+	return list
+}
+
+// closeApp asks the windows of a program to close, so it can offer to save.
+func closeApp(pid int) error { return terminate(pid, false) }

@@ -6,12 +6,15 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
 	"unicode/utf8"
 )
+
+const version = "0.2.0"
 
 const help = `loca - servicios locales por puerto
 
@@ -23,6 +26,7 @@ const help = `loca - servicios locales por puerto
   loca --no-anim, -a   abre el panel sin efectos
   loca --fantasy, -f   abre el panel en modo fantasía
   loca --map, --cards  abre el panel en el mapa o en las fichas
+  loca --version       dice la versión
   loca --eco, -b       abre el panel en modo ahorro: sin efectos ni refresco automático
 
 Teclas: flechas o j/k mover, / filtrar, x parar, K forzar, r reiniciar (docker),
@@ -88,6 +92,9 @@ func main() {
 		case "--list", "-l":
 			list()
 			return
+		case "--version":
+			fmt.Println("loca", version)
+			return
 		case "--help", "-h":
 			fmt.Print(help)
 			return
@@ -146,7 +153,7 @@ func list() {
 	if err != nil {
 		fatal(err)
 	}
-	for _, r := range append([]row{{}}, rows...) {
+	for _, r := range append([]row{{kind: "TIPO"}}, rows...) {
 		fmt.Println(strings.TrimRight(line(r, 200), " "))
 	}
 }
@@ -278,7 +285,7 @@ func (u *ui) visible() []row {
 	}
 	var out []row
 	for _, r := range u.rows {
-		text := strings.Join([]string{strconv.Itoa(r.port), r.kind, r.app, r.cmd, r.project}, " ")
+		text := strings.Join([]string{r.portText(), r.kind, r.app, r.cmd, r.project}, " ")
 		if strings.Contains(strings.ToLower(text), strings.ToLower(u.filter)) {
 			out = append(out, r)
 		}
@@ -289,7 +296,8 @@ func (u *ui) visible() []row {
 // ordered sorts the services as the current view shows them.
 func (u *ui) ordered(rows []row) []row {
 	if rows = grouped(rows); u.view == viewMap {
-		return byOrigin(rows)
+		// Only what has a port has a way to draw.
+		return byOrigin(slices.DeleteFunc(rows, func(r row) bool { return r.port == 0 }))
 	}
 	return rows
 }
@@ -473,6 +481,10 @@ func (u *ui) modeKey(k string) {
 
 // open shows the service in the browser ("o") or brings its app to the front ("g").
 func (u *ui) open(r row, k string) {
+	if k == "o" && r.port == 0 {
+		u.say(warning, r.app+" no usa ningún puerto: no hay web que abrir.")
+		return
+	}
 	name, open := url(r), func() error { return openURL(url(r)) }
 	if k == "g" {
 		if r.host == "" {
@@ -513,14 +525,27 @@ func (u *ui) ask(r row, a action) {
 	var ports []string
 	for _, o := range u.rows {
 		if o.owner() == r.owner() {
-			ports = append(ports, strconv.Itoa(o.port))
+			if o.port != 0 {
+				ports = append(ports, strconv.Itoa(o.port))
+			}
 		}
 	}
 	label := pick("puerto ", "la puerta ")
 	if len(ports) > 1 {
 		label = pick("puertos ", "las puertas ")
 	}
-	u.say(a.tone, a.question+" "+r.app+"? "+a.effect+" "+label+strings.Join(ports, ", "))
+	effect := a.effect + " " + label + strings.Join(ports, ", ")
+	switch {
+	case r.open && a.verb == "stop":
+		effect = "Se cerrará; si hay algo sin guardar, debería preguntarte"
+	case r.open:
+		effect = "Se perderá lo que no hayas guardado"
+	case len(ports) == 0 && a.verb == "restart":
+		effect = "Se reiniciará"
+	case len(ports) == 0:
+		effect = "Se parará"
+	}
+	u.say(a.tone, a.question+" "+r.app+"? "+effect)
 	u.asked = time.Now()
 	u.confirm = func() {
 		u.busy++
@@ -558,7 +583,11 @@ func killProcess(r row, force bool) error {
 	if started(r.pid) != r.start {
 		return errors.New("el proceso ya no existe")
 	}
-	if err := terminate(r.pid, force); err != nil {
+	ask := func() error { return terminate(r.pid, force) }
+	if r.open && !force {
+		ask = func() error { return closeApp(r.pid) }
+	}
+	if err := ask(); err != nil {
 		return err
 	}
 	for i := 0; i < 30; i++ {
@@ -566,6 +595,9 @@ func killProcess(r row, force bool) error {
 		if started(r.pid) != r.start {
 			return nil
 		}
+	}
+	if r.open && !force {
+		return errors.New("sigue abierta; mira si te pregunta algo, o usa K para forzar")
 	}
 	return errors.New("sigue vivo tras 3 s; usa K para forzar")
 }
@@ -591,8 +623,8 @@ func (u *ui) showInfo(r row) {
 
 // line is the plain layout of --list.
 func line(r row, w int) string {
-	port, pid := strconv.Itoa(r.port), strconv.Itoa(r.pid)
-	if r.port == 0 {
+	port, pid := r.portText(), strconv.Itoa(r.pid)
+	if r.kind == "TIPO" {
 		r = row{kind: "TIPO", app: "APP", bind: "BIND", cmd: "COMANDO / IMAGEN"}
 		port, pid = "PORT", "PID"
 	} else if r.pid == 0 {

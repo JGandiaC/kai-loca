@@ -16,6 +16,8 @@ import (
 //	listeners   ports being listened on, with their pid (0 if it may not be seen)
 //	processes   command, usage and start time of some pids
 //	origins     folder, and the app to open, of some pids
+//	opened      applications and terminal programs, with or without a port
+//	closeApp    ask an application to quit, letting it offer to save
 //	started     start time of one pid, "" if it is gone
 //	terminate   ask a process to finish, or force it
 //	openURL, openApp, keepAwake, rawTerminal, terminalSize, resized
