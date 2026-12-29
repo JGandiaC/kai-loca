@@ -37,3 +37,11 @@ jobs:
         run: |
           ./loca.exe --shortcut
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a python .github/ventana.py; else python .github/ventana.py; fi
+      - name: Portable
+        run: |
+          python -m unittest discover -v portable
+          python portable/loca.py --list
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a python .github/ventana.py python portable/loca.py; else python .github/ventana.py python portable/loca.py; fi
+      - name: Portable con el Python más antiguo admitido
+        if: runner.os == 'Linux'
+        run: docker run --rm -v "$PWD:/loca" -w /loca python:3.8-slim python -m unittest discover -v portable

@@ -2,7 +2,8 @@
 import os, re, subprocess, sys, time
 
 exe = os.path.abspath("loca.exe")
-p = subprocess.Popen([exe, "--window"])
+# Con argumentos, prueba otro programa: python ventana.py python portable/loca.py
+p = subprocess.Popen([*(sys.argv[1:] or [exe]), "--window"])
 try:
     for _ in range(35):
         time.sleep(1)

@@ -24,6 +24,21 @@ xattr -d com.apple.quarantine loca-*   # solo macOS
 
 En Windows, si SmartScreen avisa: «Más información» y «Ejecutar de todas formas».
 
+### Versión portátil, sin binario
+
+Si no puedes o no quieres usar un ejecutable, [`loca.py`](portable/loca.py) es un solo archivo de texto que funciona con Python 3.8 o posterior, sin instalar nada más:
+
+```sh
+curl -LO https://github.com/JGandiaC/kai-loca/releases/latest/download/loca.py
+python3 loca.py               # abre la ventana sencilla
+python3 loca.py --list        # imprime la tabla
+python3 loca.py --stop 3000   # para lo que ocupa un puerto
+```
+
+En Windows, con Python instalado, usa `python loca.py`.
+
+Trae la ventana completa: abrir, apagar, reiniciar, registro de Docker y modo vela. No trae el panel de terminal, así que tampoco los modos hacker y fantasía ni las vistas de mapa y fichas.
+
 ### Compilar
 
 Requiere Go 1.22 o posterior.
@@ -226,7 +241,7 @@ loca --list | grep 5432
 - [Cómo funciona por dentro](docs/funcionamiento.md): de dónde salen los datos, seguridad y consumo.
 - [Sistema de diseño](DESIGN.md): colores, componentes y reglas de los efectos.
 
-Para desarrollar, `go test ./...` pasa las pruebas, que GitHub repite en los tres sistemas. `python3 docs/demo/capturar.py` regenera las capturas y `python3 docs/demo/banner.py`, el banner. Las ramas siguen git flow: `main`, `develop` y `feature/*`.
+Para desarrollar, `go test ./...` pasa las pruebas, que GitHub repite en los tres sistemas. `python3 portable/construir.py` rehace la versión portátil al cambiar `portable/base.py` o la ventana. `python3 docs/demo/capturar.py` regenera las capturas y `python3 docs/demo/banner.py`, el banner. Las ramas siguen git flow: `main`, `develop` y `feature/*`.
 
 ## Licencia
 
