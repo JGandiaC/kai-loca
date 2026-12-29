@@ -259,17 +259,23 @@ func (s *scanner) scan(force bool) ([]row, error) {
 	sort.Strings(sig)
 
 	// The docker CLI is the costly part: ask only when ports change, or every 5th pass.
+	dockerDone := make(chan struct{})
 	s.age++
 	if now := strings.Join(sig, " "); force || now != s.listeners || s.age >= 5 {
 		s.listeners, s.age = now, 0
-		s.docker, s.dockerErr = nil, nil
-		if _, err := exec.LookPath("docker"); err == nil {
-			var d string
-			d, s.dockerErr = run(4*time.Second, "docker", "ps", "--format", dockerFormat)
-			if s.dockerErr == nil {
-				s.docker = parseDocker(d)
+		go func() {
+			defer close(dockerDone)
+			s.docker, s.dockerErr = nil, nil
+			if _, err := exec.LookPath("docker"); err == nil {
+				var d string
+				d, s.dockerErr = run(4*time.Second, "docker", "ps", "--format", dockerFormat)
+				if s.dockerErr == nil {
+					s.docker = parseDocker(d)
+				}
 			}
-		}
+		}()
+	} else {
+		close(dockerDone)
 	}
 
 	ps := map[int]proc{}
@@ -279,6 +285,7 @@ func (s *scanner) scan(force bool) ([]row, error) {
 		ps = parsePs(out)
 	}
 	s.loadCwds(ps)
+	<-dockerDone
 	return merge(rows, ps, s.docker, s.cwd), nil
 }
 

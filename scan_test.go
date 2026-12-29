@@ -42,7 +42,7 @@ func TestDockerNamesContainerAndHidesEngine(t *testing.T) {
 		t.Fatalf("got %v", names)
 	}
 	u := &ui{}
-	u.ask(got[4], "parar", "stop")
+	u.ask(got[4], stop)
 	if u.confirm != nil {
 		t.Fatal("the Docker engine must not be stoppable")
 	}
