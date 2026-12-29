@@ -83,9 +83,13 @@ func (u *ui) glow(key string) string {
 		return bg
 	}
 	if !trueColor {
+		if fantasy {
+			return bg
+		}
 		return "48;5;" + strconv.Itoa(232+int(left*6))
 	}
-	return fmt.Sprintf("48;2;%d;%d;%d", int(8*(1-left)), int(8+87*left), int(8*(1-left)))
+	mix := func(i int) int { return glowFrom[i] + int(left*float64(glowTo[i]-glowFrom[i])) }
+	return fmt.Sprintf("48;2;%d;%d;%d", mix(0), mix(1), mix(2))
 }
 
 // beam draws the tube switching on: a bright line travels down, lighting the rows it passes.
@@ -103,7 +107,7 @@ func (u *ui) phase(step time.Duration, n int) int {
 }
 
 func (u *ui) loadingLine() string {
-	parts := []span{{muted, " Buscando servicios…  "}}
+	parts := []span{{muted, pick(" Buscando servicios…  ", " Despertando a las criaturas…  ")}}
 	if u.animated() {
 		const track, light = 24, 5
 		at := u.phase(frameTime, track-light+1)
@@ -137,7 +141,8 @@ func (u *ui) modes(room int) (string, int) {
 	list := []struct {
 		key, name string
 		on        bool
-	}{{"c", "en vela", u.awake != nil}, {"a", "efectos", u.animated()}, {"b", "ahorro", u.eco}, {"m", "ratón", u.mouseOn}}
+	}{{"c", pick("en vela", "vigilia"), u.awake != nil}, {"a", pick("efectos", "magia"), u.animated()},
+		{"b", pick("ahorro", "letargo"), u.eco}, {"m", pick("ratón", "varita"), u.mouseOn}}
 	out, n := "", 0
 	for _, m := range list {
 		n += width(m.key) + width(m.name) + 3
@@ -147,7 +152,7 @@ func (u *ui) modes(room int) (string, int) {
 	}
 	x := u.w - n
 	for _, m := range list {
-		fgKey, fgName, back := strong, muted, bg
+		fgKey, fgName, back := keyTone, muted, bg
 		if m.on {
 			fgName, back = strong, bgSel
 		}
@@ -164,15 +169,15 @@ func (u *ui) modes(room int) (string, int) {
 
 func (u *ui) toggleEffects() {
 	if u.eco {
-		u.say(warning, "El ahorro apaga los efectos: b lo quita.")
+		u.say(warning, pick("El ahorro apaga los efectos: b lo quita.", "En letargo no hay magia: b lo quita."))
 		return
 	}
 	u.fx.on = !u.fx.on
 	if u.fx.on {
 		u.fx.reveal = time.Now()
-		u.say(text, "Fósforo caliente: efectos encendidos.")
+		u.say(text, pick("Fósforo caliente: efectos encendidos.", "Vuelve la magia: efectos encendidos."))
 	} else {
-		u.say(text, "Fósforo quieto: efectos apagados.")
+		u.say(text, pick("Fósforo quieto: efectos apagados.", "La magia duerme: efectos apagados."))
 	}
 }
 
@@ -180,22 +185,22 @@ func (u *ui) setEco(on bool) {
 	u.eco = on
 	if !on {
 		u.tick.Reset(scanEvery)
-		u.say(text, "Fin del ahorro: vuelvo a mirar los puertos cada 3 s.")
+		u.say(text, pick("Fin del ahorro: vuelvo a mirar los puertos cada 3 s.", "Fin del letargo: vigilo las puertas cada 3 s."))
 		u.refresh(true)
 		return
 	}
 	u.tick.Stop()
 	if u.awake != nil {
-		u.say(warning, "Ahorro activado. En vela gastas batería: c lo quita.")
+		u.say(warning, pick("Ahorro activado. En vela gastas batería: c lo quita.", "Letargo, pero la vigilia gasta batería: c la quita."))
 	} else {
-		u.say(text, "Ahorro activado: duermo hasta que pulses una tecla.")
+		u.say(text, pick("Ahorro activado: duermo hasta que pulses una tecla.", "Letargo: duermo hasta que pulses una tecla."))
 	}
 }
 
 func (u *ui) toggleAwake() {
 	if u.awake != nil {
 		u.stopAwake()
-		u.say(text, "Fin de la vela: el Mac ya puede dormir.")
+		u.say(text, pick("Fin de la vela: el Mac ya puede dormir.", "Fin de la vigilia: el Mac ya puede dormir."))
 		return
 	}
 	// -w ends caffeinate with loca, even if loca is killed.
@@ -205,7 +210,7 @@ func (u *ui) toggleAwake() {
 		return
 	}
 	u.awake = c
-	u.say(text, "En vela: pantalla y Mac despiertos mientras loca siga abierto.")
+	u.say(text, pick("En vela: pantalla y Mac despiertos mientras loca siga abierto.", "Vigilia: el Mac no dormirá mientras loca siga abierto."))
 	go func() {
 		c.Wait()
 		u.events <- func() {

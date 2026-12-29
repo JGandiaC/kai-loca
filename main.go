@@ -20,11 +20,14 @@ const help = `loca - servicios locales por puerto
   loca --list, -l      imprime la tabla y sale
   loca --awake, -c     abre el panel sin dejar dormir al Mac (caffeinate -d -i -m -u -s)
   loca --no-anim, -a   abre el panel sin efectos
+  loca --fantasy, -f   abre el panel en modo fantasía
+  loca --map, --cards  abre el panel en el mapa o en las fichas
   loca --eco, -b       abre el panel en modo ahorro: sin efectos ni refresco automático
 
 Teclas: flechas o j/k mover, / filtrar, x parar, K forzar, r reiniciar (docker),
         l logs (docker), o abrir en navegador, i info, q salir
         g ir a la app, c en vela, a efectos, b ahorro de batería, m ratón
+        t modo hacker o fantasía, v o 1 2 3 cambiar de vista
 
 Ratón: clic elige, rueda mueve, y cada tecla del pie es un botón.
 `
@@ -39,6 +42,7 @@ type ui struct {
 	sel       string // key of the selected row, so it survives refreshes
 	idx, top  int
 	filter    string
+	view      int
 	filtering bool
 	msg, tone string
 	dockerErr error
@@ -84,6 +88,12 @@ func main() {
 			awake = true
 		case "--no-anim", "-a":
 			u.fx.on = false
+		case "--fantasy", "-f":
+			useTheme(true)
+		case "--map":
+			u.view = viewMap
+		case "--cards":
+			u.view = viewCards
 		case "--eco", "-b":
 			eco = true
 		default:
@@ -252,7 +262,7 @@ func (u *ui) say(tone, msg string) { u.tone, u.msg = tone, msg }
 
 func (u *ui) visible() []row {
 	if u.filter == "" {
-		return grouped(u.rows)
+		return u.ordered(u.rows)
 	}
 	var out []row
 	for _, r := range u.rows {
@@ -261,7 +271,15 @@ func (u *ui) visible() []row {
 			out = append(out, r)
 		}
 	}
-	return grouped(out)
+	return u.ordered(out)
+}
+
+// ordered sorts the services as the current view shows them.
+func (u *ui) ordered(rows []row) []row {
+	if rows = grouped(rows); u.view == viewMap {
+		return byOrigin(rows)
+	}
+	return rows
 }
 
 func (u *ui) move(rows []row, d int) {
@@ -300,7 +318,7 @@ func (u *ui) key(k string) {
 	if u.confirm != nil {
 		f := u.confirm
 		u.confirm = nil
-		u.say(muted, "Cancelado.")
+		u.say(muted, pick("Cancelado.", "El conjuro se deshace."))
 		if k == "s" || k == "y" {
 			f()
 		}
@@ -326,9 +344,15 @@ func (u *ui) key(k string) {
 	u.sync(rows)
 	switch k {
 	case "\x1b[A", "\x1bOA":
-		u.move(rows, -1)
+		u.vertical(rows, -1)
 		return
 	case "\x1b[B", "\x1bOB":
+		u.vertical(rows, 1)
+		return
+	case "\x1b[D", "\x1bOD":
+		u.move(rows, -1)
+		return
+	case "\x1b[C", "\x1bOC":
 		u.move(rows, 1)
 		return
 	}
@@ -353,10 +377,19 @@ func (u *ui) key(k string) {
 		u.quit = true
 		return
 	case "j":
-		u.move(rows, 1)
+		u.vertical(rows, 1)
 		return
 	case "k":
-		u.move(rows, -1)
+		u.vertical(rows, -1)
+		return
+	case "t":
+		u.toggleTheme()
+		return
+	case "v":
+		u.setView((u.view + 1) % viewCount)
+		return
+	case "1", "2", "3":
+		u.setView(int(k[0] - '1'))
 		return
 	case "/":
 		u.filtering = true
@@ -375,9 +408,9 @@ func (u *ui) key(k string) {
 		u.mouseOn = !u.mouseOn
 		u.mouseMode()
 		if u.mouseOn {
-			u.say(text, "Ratón listo: clic para elegir, rueda para moverte.")
+			u.say(text, pick("Ratón listo: clic para elegir, rueda para moverte.", "Varita lista: clic para elegir, rueda para moverte."))
 		} else {
-			u.say(text, "Ratón suelto: ya puedes seleccionar y copiar texto.")
+			u.say(text, pick("Ratón suelto: ya puedes seleccionar y copiar texto.", "Varita guardada: ya puedes copiar texto."))
 		}
 		return
 	case "\x1b":
@@ -445,14 +478,6 @@ func url(r row) string {
 	return "http://" + host + ":" + strconv.Itoa(r.port)
 }
 
-type action struct{ verb, question, doing, done, tone string }
-
-var (
-	stop    = action{"stop", "¿Parar", "Parando", "Parado", warning}
-	kill    = action{"kill", "¿Forzar el cierre de", "Forzando el cierre de", "Cierre forzado de", danger}
-	restart = action{"restart", "¿Reiniciar", "Reiniciando", "Reiniciado", warning}
-)
-
 // ask confirms against the row captured now, whatever the selection does meanwhile.
 func (u *ui) ask(r row, a action) {
 	if r.engine {
@@ -465,11 +490,11 @@ func (u *ui) ask(r row, a action) {
 			ports = append(ports, strconv.Itoa(o.port))
 		}
 	}
-	label := "puerto "
+	label := pick("puerto ", "la puerta ")
 	if len(ports) > 1 {
-		label = "puertos "
+		label = pick("puertos ", "las puertas ")
 	}
-	u.say(a.tone, a.question+" "+r.app+"? Libera "+label+strings.Join(ports, ", "))
+	u.say(a.tone, a.question+" "+r.app+"? "+a.effect+" "+label+strings.Join(ports, ", "))
 	u.asked = time.Now()
 	u.confirm = func() {
 		u.busy++

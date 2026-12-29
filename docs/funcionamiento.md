@@ -80,10 +80,11 @@ Cada efecto responde a algo que ha pasado y termina solo. Sin cambios, no hay mo
 | Encendido | llegan los primeros datos | 350 ms |
 | Persistencia | una fila pierde la selección | 220 ms |
 | Luz del recorrido | eliges otro servicio | 450 ms |
+| Parpadeo de la criatura | eliges otro servicio en modo fantasía | 150 ms |
 | Servicio nuevo | aparece un puerto | 1,5 s |
 | Indicador giratorio | hay una acción en curso | lo que dure la acción |
 
-Si la terminal no declara color de 24 bits, los apagados usan grises. `a` los quita todos.
+Si la terminal no declara color de 24 bits, los apagados usan grises en modo hacker y no se muestran en modo fantasía. `a` los quita todos.
 
 ## Cómo se hacen las imágenes
 

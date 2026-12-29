@@ -1,3 +1,4 @@
 /loca
 .codegraph/
 .DS_Store
+__pycache__/

@@ -12,20 +12,6 @@ import (
 	"time"
 )
 
-// 256-colour greens on near-black: fixed values, so contrast does not depend on the terminal theme.
-const (
-	bg      = "48;5;232"
-	bgSel   = "48;5;22"
-	text    = "38;5;114"
-	strong  = "1;38;5;157"
-	muted   = "38;5;71"
-	rule    = "38;5;28"
-	warning = "38;5;221"
-	danger  = "1;38;5;210"
-	badge   = "\x1b[0;1;38;5;232;48;5;114m"
-	base    = "\x1b[0;" + text + ";" + bg + "m"
-)
-
 func paint(fg, back, s string) string { return "\x1b[0;" + fg + ";" + back + "m" + s }
 
 // fit pads or cuts s to exactly n columns.
@@ -57,8 +43,6 @@ func spans(w int, back string, parts ...span) string {
 	}
 	return b.String() + paint(text, back, strings.Repeat(" ", max(0, w)))
 }
-
-var groups = []string{"Contenedores", "Túneles", "Procesos", "Apps y sistema"}
 
 func group(r row) int {
 	switch {
@@ -131,9 +115,9 @@ func dash(s string) string {
 
 func scope(r row) string {
 	if exposed(r) {
-		return "red"
+		return pick("red", "suelta")
 	}
-	return "local"
+	return pick("local", "en casa")
 }
 
 func routeText(r row) string {
@@ -141,7 +125,7 @@ func routeText(r row) string {
 	case r.via == "":
 		return ""
 	case r.target == "":
-		return "→ remoto"
+		return pick("→ remoto", "→ niebla")
 	}
 	return "→ " + r.target
 }
@@ -158,18 +142,18 @@ func columnsFor(rows []row, w int, panel bool) []column {
 		route = max(route, width(routeText(r)))
 	}
 	cols := []column{
-		{"SERVICIO", 0, func(r row) string { return r.app }},
+		{pick("SERVICIO", "CRIATURA"), 0, func(r row) string { return r.app }},
 		{"ALCANCE", 9, scope},
 	}
 	extra := []column{
-		{"DESTINO", min(route, 24) + 2, routeText},
-		{"TIPO", 13, func(r row) string { return r.kind }},
+		{pick("DESTINO", "SENDA"), min(route, 24) + 2, routeText},
+		{pick("TIPO", "LINAJE"), 13, func(r row) string { return r.kind }},
 	}
 	if panel {
-		extra = append(extra, column{"CPU", 8, func(r row) string { return dash(r.cpu) }},
-			column{"MEMORIA", 9, func(r row) string { return dash(r.mem) }})
+		extra = append(extra, column{pick("CPU", "FURIA"), 8, func(r row) string { return dash(r.cpu) }},
+			column{pick("MEMORIA", "PESO"), 9, func(r row) string { return dash(r.mem) }})
 	} else {
-		extra = append(extra, column{"PID", 8, func(r row) string {
+		extra = append(extra, column{pick("PID", "MARCA"), 8, func(r row) string {
 			if r.pid == 0 {
 				return "-"
 			}
@@ -179,8 +163,8 @@ func columnsFor(rows []row, w int, panel bool) []column {
 	left := w - portWidth - cols[1].width
 	cols[0].width = max(1, min(min(app, 32)+2, left))
 	left -= cols[0].width
-	for _, c := range extra {
-		if c.title == "DESTINO" && route == 0 {
+	for i, c := range extra {
+		if i == 0 && route == 0 {
 			continue
 		}
 		if c.width > left {
@@ -189,7 +173,7 @@ func columnsFor(rows []row, w int, panel bool) []column {
 		cols, left = append(cols, c), left-c.width
 	}
 	if !panel && left >= 16 {
-		cols = append(cols, column{"DETALLE", left, detail})
+		cols = append(cols, column{pick("DETALLE", "SEÑAS"), left, detail})
 	}
 	return cols
 }
@@ -202,7 +186,7 @@ func cell(s string, n int) string {
 }
 
 func titles(cols []column, w int) string {
-	parts := []span{{muted, fmt.Sprintf(" %5s  ", "PORT")}}
+	parts := []span{{muted, fmt.Sprintf(" %-7s", pick(" PORT", "PUERTA"))}}
 	for _, c := range cols {
 		parts = append(parts, span{muted, cell(c.title, c.width)})
 	}
@@ -221,14 +205,14 @@ func (u *ui) rowLine(cols []column, r row, w int, selected, hovered bool) string
 		name, rest, back = strong, strong, bgSel
 	}
 	parts := []span{{name, fmt.Sprintf(" %5d  ", r.port)}}
-	for _, c := range cols {
+	for i, c := range cols {
 		fg := rest
 		switch {
-		case c.title == "SERVICIO":
+		case i == 0:
 			fg = name
-		case c.title == "ALCANCE" && exposed(r):
+		case i == 1 && exposed(r):
 			fg = warning
-		case c.title == "DESTINO" && !selected:
+		case i == 2 && r.via != "" && !selected:
 			fg = text
 		}
 		parts = append(parts, span{fg, cell(c.value(r), c.width)})
@@ -255,19 +239,19 @@ func (u *ui) header(shown int) string {
 		if u.filtering {
 			cursor = "█"
 		}
-		parts = append(parts, span{muted, "  Filtro: "}, span{strong, u.filter + cursor},
+		parts = append(parts, span{muted, pick("  Filtro: ", "  Rastro: ")}, span{strong, u.filter + cursor},
 			span{muted, fmt.Sprintf("  %d de %d", shown, len(u.rows))})
 	} else if !u.loading() {
-		parts = append(parts, span{text, "  " + count(len(u.rows), "puerto", "puertos")},
-			span{muted, "   " + count(len(containers), "contenedor", "contenedores")})
+		parts = append(parts, span{text, "  " + count(len(u.rows), pick("puerto", "puerta"), pick("puertos", "puertas"))},
+			span{muted, "   " + count(len(containers), pick("contenedor", "tortuga"), pick("contenedores", "tortugas"))})
 		if forwards > 0 {
-			parts = append(parts, span{muted, "   " + count(forwards, "reenvío", "reenvíos")})
+			parts = append(parts, span{muted, "   " + count(forwards, pick("reenvío", "senda"), pick("reenvíos", "sendas"))})
 		}
 		if u.w < 110 { // leave room for the mode switches
 			parts = parts[:1]
 		}
 		if open > 0 {
-			parts = append(parts, span{warning, fmt.Sprintf("   %d en red", open)})
+			parts = append(parts, span{warning, fmt.Sprintf("   %d %s", open, pick("en red", "sueltas"))})
 		}
 	}
 	if u.dockerErr != nil {
@@ -300,9 +284,9 @@ func (u *ui) hints(rows []row) string {
 	case u.confirm != nil:
 		keys = []hint{{"s", "confirmar", "s"}, {"otra tecla", "cancelar", "n"}}
 	case u.info != nil:
-		add("o", "web")
+		add("o", pick("web", "portal"))
 		if u.info.host != "" {
-			add("g", "app")
+			add("g", pick("app", "amo"))
 		}
 		if u.infoMore {
 			add("j", "bajar")
@@ -315,20 +299,20 @@ func (u *ui) hints(rows []row) string {
 		if len(rows) > 0 {
 			r := rows[u.idx]
 			if !r.engine {
-				add("x", "parar")
-				add("K", "forzar")
+				add("x", pick("parar", "desterrar"))
+				add("K", pick("forzar", "fulminar"))
 			}
 			if r.cid != "" {
-				add("r", "reiniciar")
-				add("l", "logs")
+				add("r", pick("reiniciar", "renacer"))
+				add("l", pick("logs", "susurros"))
 			}
-			add("o", "web")
+			add("o", pick("web", "portal"))
 			if r.host != "" {
-				add("g", "app")
+				add("g", pick("app", "amo"))
 			}
-			add("i", "info")
+			add("i", pick("info", "leyenda"))
 		}
-		add("/", "filtrar")
+		add("/", pick("filtrar", "rastrear"))
 		add("q", "salir")
 	}
 	size := func() (n int) {
@@ -359,7 +343,7 @@ func (u *ui) hints(rows []row) string {
 			fg, back = strong, bgSel
 		}
 		u.zone(x, u.h-1, w, k.send, "")
-		out += paint(strong, back, " "+k.key) + paint(fg, back, " "+k.name+" ")
+		out += paint(keyTone, back, " "+k.key) + paint(fg, back, " "+k.name+" ")
 		x += w
 	}
 	return out + spans(u.w-x, bg)
@@ -367,6 +351,8 @@ func (u *ui) hints(rows []row) string {
 
 // panelLine is a line of the service panel; with a key, it is also a button.
 type panelLine struct {
+	raw   string // already painted, rawW columns wide, before the parts
+	rawW  int
 	parts []span
 	key   string
 }
@@ -385,19 +371,19 @@ func startedAt(s string) string {
 
 // route draws the way a connection takes, from the address on this Mac to whoever answers.
 func (u *ui) route(r row) []panelLine {
-	from, who := strings.ReplaceAll(r.bind, ",", ", ")+":"+strconv.Itoa(r.port), "solo este Mac"
+	from, who := strings.ReplaceAll(r.bind, ",", ", ")+":"+strconv.Itoa(r.port), pick("solo este Mac", "solo en este reino")
 	fromTone, whoTone := strong, muted
 	if exposed(r) {
-		fromTone, whoTone, who = warning, warning, "abierto a la red"
+		fromTone, whoTone, who = warning, warning, pick("abierto a la red", "suelta: abierta a la red")
 	}
-	how, to := "directo, sin reenvío", r.kind+", pid "+strconv.Itoa(r.pid)
+	how, to := pick("directo, sin reenvío", "sin senda, responde ella misma"), r.kind+", pid "+strconv.Itoa(r.pid)
 	switch {
 	case r.cid != "":
-		how, to = "reenvío de Docker", r.app+":"+r.target
+		how, to = pick("reenvío de Docker", "bajo el caparazón de Docker"), r.app+":"+r.target
 	case r.via != "" && r.target == "":
-		how, to = "reenvío por "+r.via, "destino no visible"
+		how, to = pick("reenvío por ", "senda abierta por ")+r.via, pick("destino no visible", "se pierde en la niebla")
 	case r.via != "":
-		how, to = "reenvío por "+r.via, r.target
+		how, to = pick("reenvío por ", "senda abierta por ")+r.via, r.target
 	}
 	if r.via != "" && r.cid == "" && !strings.HasPrefix(r.target, r.app) {
 		how += " vía " + r.app
@@ -459,36 +445,47 @@ func (u *ui) trace(r row, w int) []panelLine {
 func (u *ui) panel(r row, w int) []panelLine {
 	inner := w - 2
 	section := func(name string) []panelLine {
-		return []panelLine{{}, {parts: []span{{text, name + " "}, {rule, strings.Repeat("─", max(0, inner-width(name)-1))}}}}
+		return []panelLine{{}, {parts: []span{{heading, name + " "}, {rule, strings.Repeat("─", max(0, inner-width(name)-1))}}}}
 	}
 	about := r.kind
 	if r.project != "" {
 		about += ", proyecto " + r.project
 	}
 	out := []panelLine{{parts: []span{{strong, r.app}}}, {parts: []span{{muted, about}}}}
-	out = append(append(out, section("Recorrido")...), u.route(r)...)
+	if fantasy && w >= spriteW+16 {
+		beside := [spriteH][]span{1: {{strong, "  " + r.app}}, 2: {{muted, "  " + about}},
+			3: {{heading, "  " + strings.TrimSuffix(groupName(group(r)), "s") + ", puerta " + strconv.Itoa(r.port)}}}
+		if group(r) == 3 {
+			beside[3] = []span{{heading, "  Gigante dormido, puerta " + strconv.Itoa(r.port)}}
+		}
+		out = nil
+		for n, parts := range beside {
+			out = append(out, panelLine{raw: sprite(group(r), n, bgPanel, u.blinking()), rawW: spriteW, parts: parts})
+		}
+	}
+	out = append(append(out, section(pick("Recorrido", "Senda"))...), u.route(r)...)
 
-	out = append(out, section("Abrir")...)
-	out = append(out, panelLine{[]span{{strong, "o  "}, {text, url(r)}}, "o"})
+	out = append(out, section(pick("Abrir", "Umbrales"))...)
+	out = append(out, panelLine{parts: []span{{keyTone, "o  "}, {text, url(r)}}, key: "o"})
 	if r.host != "" {
-		out = append(out, panelLine{[]span{{strong, "g  "}, {text, appName(r.host)}}, "g"})
+		out = append(out, panelLine{parts: []span{{keyTone, "g  "}, {text, appName(r.host)}}, key: "g"})
 	}
 
-	usage := r.cpu + " de CPU, " + r.mem
+	spent := r.cpu + " de CPU, " + r.mem
 	if r.cid != "" {
-		usage = "pulsa i para medirlo"
+		spent = "pulsa i para medirlo"
 	}
 	if u.info != nil {
-		usage = u.stats
+		spent = u.stats
 	}
-	out = append(out, section("Consumo")...)
-	out = append(append(out, panelLine{parts: []span{{text, usage}}}), u.trace(r, inner)...)
+	out = append(out, section(pick("Consumo", "Vigor"))...)
+	out = append(append(out, panelLine{parts: []span{{text, spent}}}), u.trace(r, inner)...)
 
-	fields := [][2]string{{"PID", strconv.Itoa(r.pid)}, {"Inicio", startedAt(r.start)}, {"Carpeta", clean(tilde(r.cwd))}, {"Comando", r.cmd}}
+	fields := [][2]string{{"PID", strconv.Itoa(r.pid)}, {pick("Inicio", "Despertó"), startedAt(r.start)}, {pick("Carpeta", "Cubil"), clean(tilde(r.cwd))}, {pick("Comando", "Conjuro"), r.cmd}}
 	if r.cid != "" {
 		fields = [][2]string{{"Estado", r.status}, {"Imagen", r.cmd}, {"ID", r.cid}}
 	}
-	out = append(out, section("Ficha")...)
+	out = append(out, section(pick("Ficha", "Leyenda"))...)
 	for _, f := range fields {
 		v, label := []rune(f[1]), f[0]
 		for len(v) > 0 {
@@ -511,7 +508,7 @@ func tilde(p string) string {
 func (u *ui) drawPanel(r row, x, y, w, h int) []string {
 	lines := u.panel(r, w)
 	if len(lines) > h {
-		lines = slices.DeleteFunc(lines, func(l panelLine) bool { return len(l.parts) == 0 })
+		lines = slices.DeleteFunc(lines, func(l panelLine) bool { return len(l.parts) == 0 && l.raw == "" })
 	}
 	if u.info != nil {
 		u.infoTop = max(0, min(u.infoTop, len(lines)-h))
@@ -523,14 +520,14 @@ func (u *ui) drawPanel(r row, x, y, w, h int) []string {
 		if i == h {
 			break
 		}
-		back := bg
+		back := bgPanel
 		if l.key != "" {
 			u.zone(x, y+i, w, l.key, "")
 			if u.hover(x, y+i, w) {
 				back = bgSel
 			}
 		}
-		out = append(out, spans(w, back, append([]span{{text, " "}}, l.parts...)...))
+		out = append(out, paint(text, back, " ")+l.raw+spans(w-1-l.rawW, back, l.parts...))
 	}
 	return out
 }
@@ -551,7 +548,7 @@ func tableItems(rows []row, idx int) (items []tableItem, selected int) {
 			if i > 0 {
 				items = append(items, tableItem{-1, ""})
 			}
-			items = append(items, tableItem{-1, fmt.Sprintf(" %s %d ", groups[group(r)], sizes[group(r)])})
+			items = append(items, tableItem{-1, fmt.Sprintf(" %s %d ", groupName(group(r)), sizes[group(r)])})
 		}
 		if i == idx {
 			selected = len(items)
@@ -583,35 +580,53 @@ func (u *ui) table(rows []row, y, w, h int) []string {
 			u.zone(0, at, w, "", r.key())
 			lines = append(lines, u.rowLine(cols, r, w, it.idx == u.idx, u.hover(0, at, w)))
 		default:
-			lines = append(lines, spans(w, bg, span{text, it.title}, span{rule, strings.Repeat("─", max(0, w-width(it.title)-1)*min(1, len(it.title)))}))
+			lines = append(lines, spans(w, bg, span{heading, it.title}, span{rule, strings.Repeat("─", max(0, w-width(it.title)-1)*min(1, len(it.title)))}))
 		}
 	}
 	return append(out, u.beam(lines, w)...)
+}
+
+// overflows tells whether part of the view is out of sight.
+func (u *ui) overflows(rows []row, h int) bool {
+	switch u.view {
+	case viewMap:
+		return len(rows)+2 > h
+	case viewCards:
+		_, _, total := u.cards(rows, u.mainWidth())
+		return total > h
+	}
+	items, _ := tableItems(rows, u.idx)
+	return len(items) > h-1
 }
 
 func (u *ui) frame() []string {
 	u.zones = u.zones[:0]
 	rows := u.visible()
 	u.sync(rows)
-	out := []string{u.header(len(rows)), ""}
-	space := max(2, u.h-5) // between the header and the status line
+	out := []string{u.header(len(rows)), u.tabs()}
+	if u.h >= 28 {
+		out = append(out, "")
+	}
+	y := len(out)
+	space := max(2, u.h-y-3) // between the tabs and the status line
+	draw := map[int]func([]row, int, int, int) []string{viewList: u.table, viewMap: u.routes, viewCards: u.grid}[u.view]
 	position := ""
 	switch {
 	case u.info != nil:
-		out = append(out, u.drawPanel(*u.info, 0, 2, u.w, space)...)
+		out = append(out, u.drawPanel(*u.info, 0, y, u.w, space)...)
 	case u.loading():
 		out = append(out, u.loadingLine())
 	case len(rows) == 0 && u.filter != "":
 		out = append(out, spans(u.w, bg, span{text, " Nada coincide con «" + u.filter + "»."}, span{muted, " Esc limpia el filtro."}))
 	case len(rows) == 0:
-		out = append(out, spans(u.w, bg, span{text, " Ningún servicio escuchando."}, span{muted, " Arranca uno y aparecerá aquí."}))
+		out = append(out, spans(u.w, bg, span{text, pick(" Ningún servicio escuchando.", " El bestiario está vacío.")}, span{muted, " Arranca uno y aparecerá aquí."}))
 	case u.wide():
-		side := min(64, u.w*2/5)
-		w := u.w - side - 1
-		left := u.table(rows, 2, w, space)
-		right := u.drawPanel(rows[u.idx], w+1, 2, side, space)
+		w := u.mainWidth()
+		side := u.w - w - 1
+		left := draw(rows, y, w, space)
+		right := u.drawPanel(rows[u.idx], w+1, y, side, space)
 		for i := 0; i < space; i++ {
-			l, r := spans(w, bg), spans(side, bg)
+			l, r := spans(w, bg), spans(side, bgPanel)
 			if i < len(left) {
 				l = left[i]
 			}
@@ -621,9 +636,9 @@ func (u *ui) frame() []string {
 			out = append(out, l+paint(rule, bg, "│")+r)
 		}
 	default:
-		out = append(out, u.table(rows, 2, u.w, space)...)
+		out = append(out, draw(rows, y, u.w, space)...)
 	}
-	if items, _ := tableItems(rows, u.idx); u.info == nil && len(items) > space-1 {
+	if u.info == nil && u.overflows(rows, space) {
 		position = fmt.Sprintf("%d de %d ", u.idx+1, len(rows))
 	}
 	if u.eco && !u.scanned.IsZero() && u.info == nil && u.confirm == nil {
@@ -635,6 +650,11 @@ func (u *ui) frame() []string {
 	}
 	msg := fit(u.statusText(), max(0, u.w-width(position)))
 	status := spans(u.w, bg, span{u.tone, msg}, span{muted, position})
+	for i, l := range out {
+		if l == "" {
+			out[i] = spans(u.w, bg)
+		}
+	}
 	return append(out, status, u.hints(rows))
 }
 
