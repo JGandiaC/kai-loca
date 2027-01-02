@@ -1,5 +1,7 @@
 # loca
 
+**L**ocaliza, **O**bserva, **C**ontrola, **A**paga.
+
 ![loca: quién ocupa cada puerto, a dónde lleva y cómo pararlo](docs/img/banner.svg)
 
 Qué app o contenedor ocupa cada puerto de tu equipo, a dónde lleva y cómo pararlo. En una terminal, con teclado o ratón, o en una ventana sencilla para quien nunca ha visto una. Para macOS, Linux y Windows.
